@@ -60,4 +60,23 @@ it('shows the workout in progress on Today and the workout screen', () => {
   const screen = render('/workout', data)
   expect(screen).toContain('Dumbbell goblet squat')
   expect(screen).toContain('LOG SET')
+  expect(screen).toContain('How to do Dumbbell goblet squat')
+})
+
+it('never shows a drawing for an unreviewed exercise', () => {
+  const app = sampleData()
+  const session = startSession({
+    id: 's1',
+    day: app.plans[0].days[0],
+    equipmentProfileId: 'home',
+    now: NOW,
+  })
+  const exercises = app.exercises.map((e) =>
+    e.id === 'db-goblet-squat'
+      ? { ...e, source: 'ai' as const, reviewed: false, demoId: 'db-goblet-squat' }
+      : e,
+  )
+  const workout = { session, sets: [], previous: {} }
+  const screen = render('/workout', { ...app, exercises, lastChange: null, workout })
+  expect(screen).toContain('Unreviewed, so there is no drawing')
 })

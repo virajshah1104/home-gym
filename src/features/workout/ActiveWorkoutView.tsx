@@ -31,6 +31,8 @@ import { Stepper } from '../../ui/Stepper.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { TimerRing } from '../../ui/TimerRing.tsx'
 import { useAppData } from '../app/appData.ts'
+import { DemoCard } from '../guide/DemoCard.tsx'
+import { GuideSheet } from '../guide/GuideSheet.tsx'
 import { formatSet } from './formatSet.ts'
 import { SessionList } from './SessionList.tsx'
 import { SwapList } from './SwapList.tsx'
@@ -51,7 +53,7 @@ export function ActiveWorkoutView({
   const navigate = useNavigate()
   const now = useNow()
   const screenOn = useWakeLock()
-  const [sheet, setSheet] = useState<'list' | 'swap'>()
+  const [sheet, setSheet] = useState<'list' | 'swap' | 'guide'>()
   const [error, setError] = useState<string>()
   const lastLogged = useRef(-DOUBLE_TAP_MS)
 
@@ -165,6 +167,10 @@ export function ActiveWorkoutView({
   const target = timed
     ? `${holdSeconds} s hold`
     : `${reps[0]}–${reps[1]} reps${exercise?.perSide ? ' per side' : ''}`
+  const dumbbellWeight =
+    exercise?.requires.includes('dumbbells') && entry.weight
+      ? formatWeight(entry.weight, units)
+      : undefined
 
   return (
     <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_minmax(0,1fr)] fixed inset-0 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
@@ -231,12 +237,15 @@ export function ActiveWorkoutView({
               />
               <div className="flex flex-col gap-2">
                 <Button
-                  className="min-h-14 w-28"
+                  className="short:min-h-12 min-h-14 w-28"
                   onClick={() => update((s, at) => adjustRest(s, 30, at))}
                 >
                   +30 s
                 </Button>
-                <Button className="min-h-14 w-28" onClick={() => update(skipRest)}>
+                <Button
+                  className="short:min-h-12 min-h-14 w-28"
+                  onClick={() => update(skipRest)}
+                >
                   {rest.done ? 'Dismiss' : 'Skip'}
                 </Button>
               </div>
@@ -262,6 +271,18 @@ export function ActiveWorkoutView({
                 Cancel
               </Button>
             </section>
+          )}
+
+          {exercise && (
+            <DemoCard
+              key={exercise.id}
+              exercise={exercise}
+              compact={Boolean(rest || hold)}
+              paused={sheet !== undefined}
+              lowerSeconds={lowerSeconds ?? 3}
+              weight={dumbbellWeight}
+              onOpen={() => setSheet('guide')}
+            />
           )}
 
           {logged.length > 0 && (
@@ -397,6 +418,19 @@ export function ActiveWorkoutView({
         </div>
       </footer>
 
+      <GuideSheet
+        exercise={sheet === 'guide' ? exercise : undefined}
+        lowerSeconds={lowerSeconds}
+        weight={dumbbellWeight}
+        rest={
+          rest
+            ? rest.done
+              ? 'Rest over'
+              : `Rest ${formatClock(rest.remainingSeconds)}`
+            : undefined
+        }
+        onClose={() => setSheet(undefined)}
+      />
       <Sheet
         title={session.dayName}
         open={sheet === 'list'}

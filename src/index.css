@@ -12,7 +12,7 @@
 /* Sidebar layout. The height check keeps phones in landscape on bottom tabs. */
 @custom-variant wide (@media (min-width: 48rem) and (min-height: 32rem));
 /* Small phones get tighter workout controls; sideways phones get two columns */
-@custom-variant short (@media (max-height: 40rem));
+@custom-variant short (@media (max-height: 44rem));
 @custom-variant sideways (@media (orientation: landscape) and (max-height: 32rem));
 
 @layer base {

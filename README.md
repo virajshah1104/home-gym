@@ -3,9 +3,10 @@
 A local-first workout companion that installs as a PWA on phones and desktops and works
 offline. No server, no accounts, no third-party fitness APIs.
 
-**Status:** Phase 2. Onboarding, equipment profiles, exercise library, rotating A/B/C
-plan, workout logging with timers, JSON backup and copy/paste AI mode work. Form demos
-and progress charts come later.
+**Status:** Phase 3 in progress. Onboarding, equipment profiles, exercise library,
+rotating A/B/C plan, workout logging with timers, written form guidance, JSON backup and
+copy/paste AI mode work. Animated drawings exist for three exercises so far. Progress
+charts come later.
 
 ## Setup
 
@@ -37,6 +38,8 @@ npm run dev
   **LOG SET**; a rest timer starts. **Swap** changes an exercise, **All exercises** jumps
   around, finishes or discards. Tap a logged set to remove it. You can leave or close the
   app at any point and resume from Today.
+- **How to do an exercise:** tap the drawing or **How to** during a workout, or any
+  exercise in Library, for setup, steps, common mistakes and muscles worked.
 - **AI assistant:** Settings > Open assistant. Copy the prompt into any AI, paste the
   JSON reply back, then approve or reject it. The last applied change can be undone.
 - **Sample data:** `profiles/example.profile.json` shows the profile format. It holds

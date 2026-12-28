@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { missingFor, capabilitiesOf } from '../../domain/equipment.ts'
 import { capabilityLabels, type Capability } from '../../domain/schemas/equipment.ts'
 import {
-  difficultyLabels,
   muscleGroups,
   muscleLabels,
   slotLabels,
@@ -15,6 +14,8 @@ import { Checkbox, Field } from '../../ui/Field.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { useAppData } from '../app/appData.ts'
+import { demoFor } from '../guide/content.ts'
+import { GuideSheet } from '../guide/GuideSheet.tsx'
 
 const muscleList = (muscles: Muscle[]) =>
   muscles.map((muscle) => muscleLabels[muscle]).join(', ')
@@ -25,14 +26,20 @@ const capabilityList = (capabilities: Capability[]) =>
 function ExerciseRow({
   exercise,
   missing,
+  onOpen,
 }: {
   exercise: Exercise
   missing: Capability[]
+  onOpen: () => void
 }) {
   return (
     <li>
-      <details className="bg-surface rounded-2xl px-4 py-2">
-        <summary className="min-h-11 cursor-pointer list-none">
+      <button
+        type="button"
+        className="bg-surface flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left"
+        onClick={onOpen}
+      >
+        <span className="min-w-0 flex-1">
           <span className="block font-semibold text-white">{exercise.name}</span>
           <span className="flex flex-wrap gap-x-3 text-sm">
             <span className="text-muted">{muscleList(exercise.primaryMuscles)}</span>
@@ -42,42 +49,13 @@ function ExerciseRow({
               </span>
             )}
             {!exercise.reviewed && <span className="text-amber-300">Unreviewed</span>}
+            {demoFor(exercise) && <span className="text-accent">Animated</span>}
           </span>
-        </summary>
-        <dl className="text-muted grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 py-2 text-sm">
-          <dt>Movement</dt>
-          <dd className="text-white">{slotLabels[exercise.slot]}</dd>
-          <dt>Also works</dt>
-          <dd className="text-white">{muscleList(exercise.secondaryMuscles) || '—'}</dd>
-          <dt>Needs</dt>
-          <dd className="text-white">
-            {capabilityList(exercise.requires) || 'Bodyweight only'}
-          </dd>
-          {exercise.optional.length > 0 && (
-            <>
-              <dt>Helpful</dt>
-              <dd className="text-white">{capabilityList(exercise.optional)}</dd>
-            </>
-          )}
-          <dt>Level</dt>
-          <dd className="text-white">{difficultyLabels[exercise.difficulty]}</dd>
-        </dl>
-        {!exercise.reviewed && (
-          <p className="text-sm text-amber-300">
-            Added by AI and not checked yet. Verify the movement before using it.
-          </p>
-        )}
-        {[...exercise.cues, ...exercise.mistakes.map((m) => `Avoid: ${m}`)].map(
-          (line) => (
-            <p key={line} className="text-sm">
-              {line}
-            </p>
-          ),
-        )}
-        {exercise.cues.length === 0 && (
-          <p className="text-muted pb-1 text-sm">Form cues and demo arrive in Phase 3.</p>
-        )}
-      </details>
+        </span>
+        <span className="text-accent shrink-0" aria-hidden="true">
+          ›
+        </span>
+      </button>
     </li>
   )
 }
@@ -88,6 +66,7 @@ export function LibraryScreen() {
   const [group, setGroup] = useState('')
   const [slot, setSlot] = useState('')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
+  const [openId, setOpenId] = useState<string>()
 
   const profile = data.equipmentProfiles.find(
     (p) => p.id === data.settings.activeEquipmentProfileId,
@@ -161,10 +140,19 @@ export function LibraryScreen() {
       ) : (
         <ul className="flex flex-col gap-2">
           {results.map(({ exercise, missing }) => (
-            <ExerciseRow key={exercise.id} exercise={exercise} missing={missing} />
+            <ExerciseRow
+              key={exercise.id}
+              exercise={exercise}
+              missing={missing}
+              onOpen={() => setOpenId(exercise.id)}
+            />
           ))}
         </ul>
       )}
+      <GuideSheet
+        exercise={data.exercises.find((e) => e.id === openId)}
+        onClose={() => setOpenId(undefined)}
+      />
     </Screen>
   )
 }

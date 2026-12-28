@@ -3,9 +3,9 @@
 Static and local-first: React, TypeScript, Vite, Tailwind CSS, Zod, Dexie (IndexedDB)
 and Workbox, with no server of our own.
 
-Built so far (Phases 0 to 2): the app shell and offline support, onboarding, equipment
-profiles, the exercise library, the plan engine, workout logging with timers, JSON
-backup and copy/paste AI mode. Form demos, charts and API key mode are not built yet.
+Built so far (Phases 0 to 3): the app shell and offline support, onboarding, equipment
+profiles, the exercise library, the plan engine, workout logging with timers, form
+guidance, JSON backup and copy/paste AI mode. Charts and API key mode are not built yet.
 
 ## Folders
 
@@ -69,6 +69,21 @@ ESLint enforces the "may not import" column (tests may combine layers).
 - Each equipment profile keeps its own plan. When an equipment change would alter it,
   the user sees the differences and chooses whether to update. Approved choices are
   pinned and survive regeneration.
+
+## Form guidance
+
+- `src/data/guides.ts` holds setup, steps, mistakes and breathing for every built-in
+  exercise. No coach has reviewed this text or the drawings.
+- `src/data/demos.ts` holds side-view drawings as data, not artwork. Each has a lifted
+  and a lowered pose giving only hip, torso angle, hands and feet on a 240 × 180 canvas.
+  `src/domain/pose.ts` works out elbows and knees from fixed limb lengths, and loops the
+  reps at the prescribed lowering tempo.
+- To add a drawing, add an entry keyed by the exercise ID. Tests check that hands and
+  feet can reach their positions; check the look by eye with Reduce Motion on, which
+  shows both poses side by side.
+- "Your gear" comes from the active equipment profile, so it names the items owned.
+- Exercises without a drawing show a muscle map. Unreviewed ones never get a drawing and
+  are labelled; their own cues and mistakes are shown as text.
 
 ## PWA and hosting
 
