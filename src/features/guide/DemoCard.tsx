@@ -50,7 +50,6 @@ export function DemoCard({
     )
   }
 
-  const count = demo.dumbbells.length
   return (
     <button
       type="button"
@@ -61,7 +60,7 @@ export function DemoCard({
       <DemoPlayer
         demo={demo}
         lowerSeconds={lowerSeconds}
-        weight={weight && count > 1 ? `${count} × ${weight}` : weight}
+        weight={weight}
         paused={paused}
         className={compact ? 'h-28' : 'short:h-32 h-48'}
       />

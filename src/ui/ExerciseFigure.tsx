@@ -83,17 +83,14 @@ export function ExerciseFigure({
   const limbs = (side: Side, index: 0 | 1) => {
     const toe = toes[index] ?? toes[0]
     const far = index === 1
+    // Toes pointing down stop at the floor
+    const toeEnd: Point = [
+      side.foot[0] + toe[0],
+      Math.min(side.foot[1] + toe[1], FLOOR - 4),
+    ]
     return (
       <>
-        <Limb
-          far={far}
-          joints={[
-            side.hip,
-            side.knee,
-            side.foot,
-            [side.foot[0] + toe[0], side.foot[1] + toe[1]],
-          ]}
-        />
+        <Limb far={far} joints={[side.hip, side.knee, side.foot, toeEnd]} />
         <Limb far={far} joints={[side.shoulder, side.elbow, side.hand]} />
       </>
     )
@@ -109,6 +106,16 @@ export function ExerciseFigure({
   return (
     <svg viewBox="0 0 240 180" className={className} aria-hidden="true">
       <line x1="10" x2="230" y1={FLOOR} y2={FLOOR} stroke="#404040" strokeWidth="2" />
+      {demo.mat && (
+        <rect
+          x={demo.mat[0]}
+          y={FLOOR - 5}
+          width={demo.mat[1] - demo.mat[0]}
+          height="5"
+          rx="2.5"
+          fill="#566e22"
+        />
+      )}
       {demo.bench && (
         <g stroke="#525252" strokeLinecap="round">
           {demo.bench.legs.map(([x, y]) => (

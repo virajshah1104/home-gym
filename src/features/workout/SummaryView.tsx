@@ -11,7 +11,12 @@ export function SummaryView({ summary }: { summary: WorkoutSummary }) {
   const next = plan && dayAt(plan, data.settings.nextDayIndex)
   const stats = [
     ['Duration', formatClock(summary.durationSeconds)],
-    ['Sets', `${summary.setsDone} / ${summary.setsPlanned}`],
+    [
+      'Sets',
+      summary.setsDone > summary.setsPlanned
+        ? `${summary.setsDone} (target: ${summary.setsPlanned})`
+        : `${summary.setsDone} / ${summary.setsPlanned}`,
+    ],
     ['Volume', `${summary.volume.toLocaleString()} ${summary.units}`],
   ]
 

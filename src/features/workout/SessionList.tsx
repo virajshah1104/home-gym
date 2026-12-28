@@ -47,7 +47,8 @@ export function SessionList({
                   className={`shrink-0 text-lg font-bold tabular-nums ${complete ? 'text-accent' : 'text-muted'}`}
                 >
                   {complete && '✓ '}
-                  {done}/{item.prescription.sets}
+                  {Math.min(done, item.prescription.sets)}/{item.prescription.sets}
+                  {done > item.prescription.sets && ` +${done - item.prescription.sets}`}
                 </span>
               </button>
             </li>

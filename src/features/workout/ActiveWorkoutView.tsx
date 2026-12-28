@@ -215,7 +215,9 @@ export function ActiveWorkoutView({
               <strong className="text-white">
                 {logged.length < plannedSets
                   ? `Set ${logged.length + 1} of ${plannedSets}`
-                  : `${logged.length} of ${plannedSets} sets done`}
+                  : logged.length === plannedSets
+                    ? `${plannedSets} of ${plannedSets} sets done`
+                    : `${logged.length} sets done (target: ${plannedSets})`}
               </strong>{' '}
               · {target}
               {!timed && lowerSeconds && ` · lower for ${lowerSeconds} s`}

@@ -20,6 +20,8 @@ export interface Pose {
   hip: Point
   /** Degrees from upright. Positive leans right, the way the figure faces. */
   torso: number
+  /** Head angle, if it shouldn't just follow the torso. */
+  neck?: number
   /** Near side, then far side. Without a far target it copies the near one. */
   hands: [Point, Point?]
   feet: [Point, Point?]
@@ -32,9 +34,20 @@ export interface Demo {
   lowered: Pose
   /** Roughly which way each joint points when it bends. */
   bend: { knee: Point; elbow: Point; farKnee?: Point; farElbow?: Point }
+  /**
+   * Move arms by turning the joints, for curls and reaches. Otherwise hands travel in
+   * a straight line, which keeps them planted or on a pressing path.
+   */
+  swingArms?: boolean
+  /** Lift into position and stay there, for timed exercises. */
+  hold?: boolean
+  /** Words for the two movements, instead of "Lower" and "Lift". */
+  labels?: { lower: string; lift: string }
   /** From the ankle to the toes. */
   toes?: [Point, Point?]
   bench?: { pads: [Point, Point][]; legs: Point[] }
+  /** Where the mat starts and ends along the floor. */
+  mat?: [number, number]
   /** `end` shows the hex face; `upright` and `flat` show the whole dumbbell. */
   dumbbells: { hand: 'near' | 'far'; view: 'end' | 'upright' | 'flat' }[]
 }
@@ -96,6 +109,13 @@ const direction = (degrees: number, length: number): Point => {
   return [Math.sin(radians) * length, -Math.cos(radians) * length]
 }
 
+const angleOf = (from: Point, to: Point) =>
+  (Math.atan2(to[0] - from[0], from[1] - to[1]) * 180) / Math.PI
+
+/** Turns from one angle to another the short way round. */
+const turn = (from: number, to: number, t: number) =>
+  from + (((((to - from + 540) % 360) + 360) % 360) - 180) * t
+
 /** The figure part way from lowered (0) to lifted (1). */
 export function solveFigure(demo: Demo, lift: number): Figure {
   const { lowered: a, lifted: b, bend } = demo
@@ -108,13 +128,29 @@ export function solveFigure(demo: Demo, lift: number): Figure {
     const target = (pose: Pose, limb: 'hands' | 'feet') =>
       pose[limb][index] ?? add(pose[limb][0], offset)
     const root = { shoulder: add(shoulder, offset), hip: add(hip, offset) }
-    const arm = solveLimb(
-      root.shoulder,
-      mix(target(a, 'hands'), target(b, 'hands'), lift),
-      BODY.upperArm,
-      BODY.forearm,
-      (index && bend.farElbow) || bend.elbow,
-    )
+    const elbowTowards = (index && bend.farElbow) || bend.elbow
+    const reach = (from: Point, to: Point) =>
+      solveLimb(from, to, BODY.upperArm, BODY.forearm, elbowTowards)
+
+    const swing = () => {
+      const [start, end] = [a, b].map((pose) => {
+        const from = add(add(pose.hip, direction(pose.torso, BODY.torso)), offset)
+        const { joint, end } = reach(from, target(pose, 'hands'))
+        return { upper: angleOf(from, joint), lower: angleOf(joint, end) }
+      })
+      const joint = add(
+        root.shoulder,
+        direction(turn(start.upper, end.upper, lift), BODY.upperArm),
+      )
+      return {
+        joint,
+        end: add(joint, direction(turn(start.lower, end.lower, lift), BODY.forearm)),
+      }
+    }
+
+    const arm = demo.swingArms
+      ? swing()
+      : reach(root.shoulder, mix(target(a, 'hands'), target(b, 'hands'), lift))
     const leg = solveLimb(
       root.hip,
       mix(target(a, 'feet'), target(b, 'feet'), lift),
@@ -131,8 +167,9 @@ export function solveFigure(demo: Demo, lift: number): Figure {
     }
   }
 
+  const neck = lerp(a.neck ?? a.torso * 0.8, b.neck ?? b.torso * 0.8, lift)
   return {
-    head: add(shoulder, direction(torso * 0.8, BODY.neck)),
+    head: add(shoulder, direction(neck, BODY.neck)),
     near: side(0),
     far: side(1),
   }
@@ -140,32 +177,51 @@ export function solveFigure(demo: Demo, lift: number): Figure {
 
 const PAUSE_SECONDS = 0.7
 const LIFT_SECONDS = 1.2
+const HOLD_SECONDS = 3
 
 const ease = (t: number) => t * t * (3 - 2 * t)
 
-/** Where a looping rep is after `seconds`, with lowering at the prescribed tempo. */
+export type Phase = 'lower' | 'lift' | 'hold' | 'pause'
+
+/**
+ * Where a looping rep is after `seconds`, with lowering at the prescribed tempo. A
+ * hold lifts, stays, then comes down.
+ */
 export function repAt(
-  start: Demo['start'],
+  { start, hold }: Pick<Demo, 'start' | 'hold'>,
   seconds: number,
   lowerSeconds: number,
-): { lift: number; phase: 'lower' | 'lift' | 'pause' } {
-  const moves = [
-    { phase: 'lower', length: lowerSeconds, from: 1 },
-    { phase: 'lift', length: LIFT_SECONDS, from: 0 },
-  ] as const
-  const order = start === 'lifted' ? moves : [moves[1], moves[0]]
-  let time = seconds % (lowerSeconds + LIFT_SECONDS + 2 * PAUSE_SECONDS)
-  for (const move of order) {
-    if (time < PAUSE_SECONDS) return { lift: move.from, phase: 'pause' }
-    time -= PAUSE_SECONDS
-    if (time < move.length) {
-      const progress = ease(time / move.length)
+): { lift: number; phase: Phase } {
+  const lower = {
+    phase: 'lower',
+    length: hold ? LIFT_SECONDS : lowerSeconds,
+    from: 1,
+    to: 0,
+  } as const
+  const lift = { phase: 'lift', length: LIFT_SECONDS, from: 0, to: 1 } as const
+  const pause = (at: number) =>
+    ({ phase: 'pause', length: PAUSE_SECONDS, from: at, to: at }) as const
+
+  const steps = hold
+    ? [
+        pause(0),
+        lift,
+        { phase: 'hold', length: HOLD_SECONDS, from: 1, to: 1 } as const,
+        lower,
+      ]
+    : start === 'lifted'
+      ? [pause(1), lower, pause(0), lift]
+      : [pause(0), lift, pause(1), lower]
+
+  let time = seconds % steps.reduce((total, step) => total + step.length, 0)
+  for (const step of steps) {
+    if (time < step.length) {
       return {
-        lift: move.from ? 1 - progress : progress,
-        phase: move.phase,
+        lift: lerp(step.from, step.to, ease(time / step.length)),
+        phase: step.phase,
       }
     }
-    time -= move.length
+    time -= step.length
   }
-  return { lift: order[0].from, phase: 'pause' }
+  return { lift: steps[0].from, phase: 'pause' }
 }

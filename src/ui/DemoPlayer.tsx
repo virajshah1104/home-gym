@@ -55,7 +55,9 @@ export function DemoPlayer({
   }, [paused, reducedMotion])
 
   const weightLabel = weight && (
-    <span className="text-accent absolute top-1 right-2 text-sm font-bold">{weight}</span>
+    <span className="text-accent absolute top-1 right-2 text-sm font-bold">
+      {demo.dumbbells.length > 1 ? `${demo.dumbbells.length} × ${weight}` : weight}
+    </span>
   )
 
   if (reducedMotion) {
@@ -75,7 +77,14 @@ export function DemoPlayer({
     )
   }
 
-  const rep = repAt(demo.start, seconds, lowerSeconds)
+  const rep = repAt(demo, seconds, lowerSeconds)
+  const lowerWord = demo.labels?.lower ?? 'Lower'
+  const phaseText = {
+    lower: demo.hold ? lowerWord : `${lowerWord} · ${lowerSeconds} s`,
+    lift: demo.labels?.lift ?? 'Lift',
+    hold: 'Hold',
+    pause: '',
+  }
   return (
     <span className={`relative block ${className}`}>
       <ExerciseFigure demo={demo} lift={rep.lift} className="size-full" />
@@ -84,11 +93,7 @@ export function DemoPlayer({
         className="text-accent absolute top-1 left-2 text-xs font-bold uppercase"
         aria-hidden="true"
       >
-        {rep.phase === 'lower'
-          ? `Lower · ${lowerSeconds} s`
-          : rep.phase === 'lift'
-            ? 'Lift'
-            : ''}
+        {phaseText[rep.phase]}
       </span>
     </span>
   )

@@ -78,9 +78,10 @@ ESLint enforces the "may not import" column (tests may combine layers).
   and a lowered pose giving only hip, torso angle, hands and feet on a 240 × 180 canvas.
   `src/domain/pose.ts` works out elbows and knees from fixed limb lengths, and loops the
   reps at the prescribed lowering tempo.
+- Hands travel in a straight line, so they can stay planted. Set `swingArms` for curls
+  and reaches, `hold` for timed exercises and `labels` to rename the two movements.
 - To add a drawing, add an entry keyed by the exercise ID. Tests check that hands and
-  feet can reach their positions; check the look by eye with Reduce Motion on, which
-  shows both poses side by side.
+  feet can reach their positions; check the look by eye at the start, middle and end.
 - "Your gear" comes from the active equipment profile, so it names the items owned.
 - Exercises without a drawing show a muscle map. Unreviewed ones never get a drawing and
   are labelled; their own cues and mistakes are shown as text.

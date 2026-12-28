@@ -63,6 +63,34 @@ it('shows the workout in progress on Today and the workout screen', () => {
   expect(screen).toContain('How to do Dumbbell goblet squat')
 })
 
+it('words extra sets sensibly', () => {
+  const app = sampleData()
+  const session = startSession({
+    id: 's1',
+    day: app.plans[0].days[0],
+    equipmentProfileId: 'home',
+    now: NOW,
+  })
+  const sets = [1, 2, 3, 4].map((setNumber) => ({
+    id: `set-${setNumber}`,
+    sessionId: 's1',
+    slotId: 'a-squat',
+    exerciseId: 'db-goblet-squat',
+    setNumber,
+    weight: 20,
+    unit: 'lb' as const,
+    reps: 10,
+    durationSeconds: null,
+    completedAt: NOW,
+    createdAt: NOW,
+    updatedAt: NOW,
+  }))
+  const workout = { session, sets, previous: {} }
+  const screen = render('/workout', { ...app, lastChange: null, workout })
+  expect(screen).toContain('4 sets done (target: 3)')
+  expect(screen).not.toContain('4 of 3')
+})
+
 it('never shows a drawing for an unreviewed exercise', () => {
   const app = sampleData()
   const session = startSession({

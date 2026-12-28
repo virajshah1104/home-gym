@@ -5,8 +5,8 @@ offline. No server, no accounts, no third-party fitness APIs.
 
 **Status:** Phase 3 in progress. Onboarding, equipment profiles, exercise library,
 rotating A/B/C plan, workout logging with timers, written form guidance, JSON backup and
-copy/paste AI mode work. Animated drawings exist for three exercises so far. Progress
-charts come later.
+copy/paste AI mode work. Animated drawings cover the twelve exercises in the Home plan.
+Progress charts come later.
 
 ## Setup
 
