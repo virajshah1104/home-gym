@@ -1,0 +1,29 @@
+/* Only scan src/, so words in docs don't end up as CSS */
+@import 'tailwindcss' source('.');
+
+@theme {
+  --color-bg: #0a0a0a;
+  --color-surface: #161616;
+  --color-line: #262626;
+  --color-muted: #a3a3a3;
+  --color-accent: #c6ff3d;
+}
+
+/* Sidebar layout. The height check keeps phones in landscape on bottom tabs. */
+@custom-variant wide (@media (min-width: 48rem) and (min-height: 32rem));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-bg text-white antialiased;
+    overscroll-behavior: none;
+  }
+
+  :focus-visible {
+    @apply outline-accent outline-2 outline-offset-2;
+  }
+}

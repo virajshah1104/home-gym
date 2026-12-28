@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+.env*
+
+# Personal data: only the sample profile may be committed
+profiles/*
+!profiles/.gitkeep
+!profiles/example.profile.json
+*.backup.json
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
