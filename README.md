@@ -3,8 +3,8 @@
 A local-first workout companion that installs as a PWA on phones and desktops and works
 offline. No server, no accounts, no third-party fitness APIs.
 
-**Status:** Phase 0 (app shell, navigation, theme, offline support). The screens are
-placeholders.
+**Status:** Phase 1. Onboarding, equipment profiles, exercise library, rotating A/B/C
+plan, JSON backup and copy/paste AI mode work. Logging workouts arrives in Phase 2.
 
 ## Setup
 
@@ -26,6 +26,18 @@ npm run dev
 | `npm run lint`      | ESLint and a Prettier check                |
 | `npm run format`    | Apply Prettier                             |
 | `npm test`          | Vitest                                     |
+
+## Using the app
+
+- On first open, a short setup creates your profile. Change it later in Settings.
+- **Equipment:** Settings > Manage equipment. Switch between Home and Public Gym on any
+  screen. When a change would alter your plan, the app asks before updating it.
+- **AI assistant:** Settings > Open assistant. Copy the prompt into any AI, paste the
+  JSON reply back, then approve or reject it. The last applied change can be undone.
+- **Sample data:** `profiles/example.profile.json` shows the profile format. It holds
+  made-up values only.
+
+To start over on a computer, clear the site data in your browser.
 
 ## Try offline support
 
@@ -49,8 +61,9 @@ layout but will not work offline, so deploy first.
    Safari.
 4. Turn on airplane mode, close the app, and open it again.
 
-Data stays on each device. Moving it between phone and desktop will use export/import
-(Phase 2).
+Data stays on each device. To move it between phone and desktop, use Settings >
+**Export backup** on one and **Import backup** on the other. Importing replaces the data
+on that device; merging comes in Phase 5.
 
 ## Deploy to GitHub Pages
 

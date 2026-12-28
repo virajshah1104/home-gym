@@ -28,20 +28,24 @@ export default defineConfig(
     ],
     languageOptions: { globals: globals.browser },
   },
-  restrictImports(
-    ['src/domain/**/*.{ts,tsx}'],
-    [
-      'react',
-      'react-*',
-      'dexie',
-      '**/ai/**',
-      '**/data/**',
-      '**/features/**',
-      '**/storage/**',
-      '**/ui/**',
-    ],
-    'src/domain is pure TypeScript: pass data in instead of importing it.',
-  ),
+  // Tests may combine layers, such as running the engine against the seed data
+  {
+    ...restrictImports(
+      ['src/domain/**/*.{ts,tsx}'],
+      [
+        'react',
+        'react-*',
+        'dexie',
+        '**/ai/**',
+        '**/data/**',
+        '**/features/**',
+        '**/storage/**',
+        '**/ui/**',
+      ],
+      'src/domain is pure TypeScript: pass data in instead of importing it.',
+    ),
+    ignores: ['**/*.test.{ts,tsx}'],
+  },
   restrictImports(
     ['src/ai/**/*.{ts,tsx}'],
     ['dexie', '**/storage/**'],

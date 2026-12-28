@@ -1,0 +1,18 @@
+{
+  "id": "user",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "displayName": "Sample User",
+  "units": "kg",
+  "body": {
+    "heightCm": 170,
+    "weight": { "value": 70, "unit": "kg" },
+    "birthYear": 1990,
+    "sex": "unspecified"
+  },
+  "goal": "general_fitness",
+  "experience": "intermediate",
+  "health": { "hasLimitations": false, "notes": "" },
+  "schedule": { "daysPerWeek": 3, "sessionMinutes": 45, "flexible": true },
+  "diet": { "pattern": "no_preference", "cuisine": "any" }
+}

@@ -1,12 +1,20 @@
 import { Navigate, Route, Routes } from 'react-router'
+import { useAppData } from './features/app/appData.ts'
+import { AssistantScreen } from './features/assistant/AssistantScreen.tsx'
+import { EquipmentScreen } from './features/equipment/EquipmentScreen.tsx'
 import { LibraryScreen } from './features/library/LibraryScreen.tsx'
+import { OnboardingScreen } from './features/onboarding/OnboardingScreen.tsx'
 import { PlanScreen } from './features/plan/PlanScreen.tsx'
+import { ProfileScreen } from './features/profile/ProfileScreen.tsx'
 import { ProgressScreen } from './features/progress/ProgressScreen.tsx'
 import { SettingsScreen } from './features/settings/SettingsScreen.tsx'
 import { TodayScreen } from './features/today/TodayScreen.tsx'
 import { AppShell } from './ui/AppShell.tsx'
 
 export function AppRoutes() {
+  const { data } = useAppData()
+  if (!data.profile) return <OnboardingScreen />
+
   return (
     <Routes>
       <Route element={<AppShell />}>
@@ -15,6 +23,9 @@ export function AppRoutes() {
         <Route path="progress" element={<ProgressScreen />} />
         <Route path="library" element={<LibraryScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
+        <Route path="settings/profile" element={<ProfileScreen />} />
+        <Route path="settings/equipment" element={<EquipmentScreen />} />
+        <Route path="settings/assistant" element={<AssistantScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

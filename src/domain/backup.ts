@@ -1,0 +1,55 @@
+import { z } from 'zod'
+import { backupSchema, type AppData, type Backup } from './schemas/backup.ts'
+
+export function describeIssues(error: z.ZodError): string {
+  return error.issues
+    .slice(0, 5)
+    .map((issue) => `${issue.path.join('.') || '(top level)'}: ${issue.message}`)
+    .join('\n')
+}
+
+function hasDuplicates(records: { id: string }[]): boolean {
+  return new Set(records.map((record) => record.id)).size !== records.length
+}
+
+/** Checks the links between records, which the schema alone can't. */
+function referenceErrors(data: AppData): string[] {
+  const errors: string[] = []
+  const profileIds = new Set(data.equipmentProfiles.map((profile) => profile.id))
+
+  for (const [name, records] of Object.entries({
+    equipmentProfiles: data.equipmentProfiles,
+    equipment: data.equipment,
+    exercises: data.exercises,
+    plans: data.plans,
+  })) {
+    if (hasDuplicates(records)) errors.push(`${name} contains duplicate IDs`)
+  }
+  if (!profileIds.has(data.settings.activeEquipmentProfileId)) {
+    errors.push('The active equipment profile is missing')
+  }
+  if (data.equipment.some((item) => !profileIds.has(item.profileId))) {
+    errors.push('Some equipment belongs to a profile that is missing')
+  }
+  return errors
+}
+
+export type BackupResult = { ok: true; backup: Backup } | { ok: false; error: string }
+
+export function parseBackup(text: string): BackupResult {
+  let json: unknown
+  try {
+    json = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'This file is not valid JSON.' }
+  }
+
+  const parsed = backupSchema.safeParse(json)
+  if (!parsed.success) {
+    return { ok: false, error: `Not a valid backup:\n${describeIssues(parsed.error)}` }
+  }
+  const errors = referenceErrors(parsed.data.data)
+  return errors.length
+    ? { ok: false, error: `Not a valid backup:\n${errors.join('\n')}` }
+    : { ok: true, backup: parsed.data }
+}

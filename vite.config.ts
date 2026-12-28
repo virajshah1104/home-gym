@@ -6,6 +6,14 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   // Relative asset paths work at any URL, including a GitHub Pages sub-path
   base: './',
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change rarely, so updates don't re-download them
+        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

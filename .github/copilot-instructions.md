@@ -5,15 +5,16 @@ Offline-first workout PWA. Details in [docs/architecture.md](../docs/architectur
 ## Stack
 
 React, TypeScript (strict), Vite, Tailwind CSS, `vite-plugin-pwa` (Workbox), React Router
-with hash routing. Dexie and Zod for storage and validation from Phase 1. Stay on
-TypeScript 6.0 until `typescript-eslint` supports newer versions.
+with hash routing, Dexie and Zod. Stay on TypeScript 6.0 until `typescript-eslint`
+supports newer versions.
 
 ## Folder boundaries
 
 - `src/domain/`: pure TypeScript. No React, Dexie or imports from other `src` folders.
 - `src/data/`: exercises, equipment profiles, program templates.
 - `src/storage/`: the only place that touches IndexedDB. Repositories, migrations,
-  export/import.
+  export/import. Add a new Dexie `version()` for schema changes; never edit a released
+  one.
 - `src/features/`: screens and their logic. `src/ui/`: reusable components.
 - `src/ai/`: adapters, prompts, proposal checks. No storage access.
 
