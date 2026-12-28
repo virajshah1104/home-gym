@@ -1,9 +1,34 @@
 import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { afterEach, expect, it } from 'vitest'
-import type { ChangeSet } from '../domain/changes.ts'
+import type { ChangeSet, StoredData } from '../domain/changes.ts'
 import { parseBackup } from '../domain/backup.ts'
-import { NOW, sampleProfile } from '../testing/fixtures.ts'
+import { startSession, updateDraft } from '../domain/workout.ts'
+import { NOW, sampleData, sampleProfile } from '../testing/fixtures.ts'
 import { openStore, type Store } from './store.ts'
+
+const day = sampleData().plans[0].days[0]
+const workout = (id: string) =>
+  startSession({ id, day, equipmentProfileId: 'home', now: NOW })
+const squatSet = (id: string) => ({
+  id,
+  slotId: 'a-squat',
+  weight: { value: 20, unit: 'lb' as const },
+  unit: 'lb' as const,
+  reps: 10,
+  durationSeconds: null,
+  now: NOW,
+})
+
+/** The next value `watch` delivers. */
+function snapshot(store: Store) {
+  return new Promise<StoredData>((resolve, reject) => {
+    const stop = store.watch((data) => {
+      queueMicrotask(() => stop())
+      resolve(data)
+    }, reject)
+  })
+}
 
 let count = 0
 const stores: Store[] = []
@@ -75,6 +100,11 @@ it('round-trips a backup, replacing current data', async () => {
   const source = await freshStore()
   await source.profile.save(sampleProfile)
   await source.equipment.remove('home-mat')
+  await source.startWorkout(workout('done'))
+  await source.logSet('done', squatSet('set-1'))
+  await source.finishWorkout('done', NOW)
+  await source.startWorkout(workout('open'))
+  await source.logSet('open', squatSet('set-2'))
   const text = JSON.stringify(await source.exportBackup(NOW))
 
   const target = await freshStore()
@@ -86,4 +116,64 @@ it('round-trips a backup, replacing current data', async () => {
   expect(await target.profile.get('user')).toEqual(sampleProfile)
   expect(await target.equipment.get('home-mat')).toBeUndefined()
   expect(await target.equipment.get('bar')).toBeUndefined()
+  expect(await target.sessions.list()).toEqual(await source.sessions.list())
+  expect(await target.sets.list()).toEqual(await source.sets.list())
+  expect((await snapshot(target)).workout?.previous['db-goblet-squat']).toHaveLength(1)
+})
+
+it('still imports version 1 backups, which have no workouts', async () => {
+  const source = await freshStore()
+  const backup = await source.exportBackup(NOW)
+  const { sessions, sets, ...data } = backup.data
+  const parsed = parseBackup(JSON.stringify({ ...backup, version: 1, data }))
+  expect(sessions).toEqual([])
+  expect(sets).toEqual([])
+  expect(parsed.ok && parsed.backup.data.sessions).toEqual([])
+})
+
+it('keeps an unfinished workout when the app is closed and reopened', async () => {
+  const first = await freshStore('resume')
+  await first.startWorkout(workout('s1'))
+  await first.logSet('s1', squatSet('set-1'))
+  await first.updateWorkout('s1', (s) => updateDraft(s, 'a-squat', { reps: 9 }, NOW))
+  first.close()
+
+  const second = await freshStore('resume')
+  const { workout: resumed } = await snapshot(second)
+  expect(resumed?.sets).toHaveLength(1)
+  expect(resumed?.session.drafts['a-squat']).toEqual({ reps: 9 })
+  expect(resumed?.session.rest).not.toBeNull()
+  await expect(second.startWorkout(workout('s2'))).rejects.toThrow(/in progress/)
+})
+
+it('advances the rotation when a workout is finished, not when discarded', async () => {
+  const store = await freshStore()
+  await store.startWorkout(workout('a'))
+  await store.discardWorkout('a', NOW)
+  expect((await store.settings.get('app'))?.nextDayIndex).toBe(0)
+
+  await store.startWorkout(workout('b'))
+  await store.logSet('b', squatSet('set-1'))
+  await store.finishWorkout('b', NOW)
+  expect((await store.settings.get('app'))?.nextDayIndex).toBe(1)
+  expect((await snapshot(store)).workout).toBeNull()
+})
+
+it('upgrades a Phase 1 database without losing data', async () => {
+  const old = new Dexie('upgrade')
+  old.version(1).stores({
+    profile: 'id',
+    settings: 'id',
+    equipmentProfiles: 'id',
+    equipment: 'id',
+    exercises: 'id',
+    plans: 'id',
+    lastChange: 'id',
+  })
+  await old.table('profile').put(sampleProfile)
+  old.close()
+
+  const store = await freshStore('upgrade')
+  expect(await store.profile.get('user')).toEqual(sampleProfile)
+  expect(await store.sessions.list()).toEqual([])
 })

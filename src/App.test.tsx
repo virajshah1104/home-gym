@@ -4,8 +4,9 @@ import { expect, it, vi } from 'vitest'
 import { AppRoutes } from './App.tsx'
 import { AppDataContext } from './features/app/appData.ts'
 import type { StoredData } from './domain/changes.ts'
+import { startSession } from './domain/workout.ts'
 import type { Store } from './storage/store.ts'
-import { sampleData } from './testing/fixtures.ts'
+import { NOW, sampleData } from './testing/fixtures.ts'
 import { navItems } from './ui/navItems.ts'
 
 // Service workers don't exist under Node
@@ -25,7 +26,7 @@ function render(path: string, data: StoredData) {
 }
 
 it('renders a screen for every navigation item and settings page', () => {
-  const data = { ...sampleData(), lastChange: null }
+  const data = { ...sampleData(), lastChange: null, workout: null }
   const screens = [
     ...navItems.map(({ path, label }) => [path, label]),
     ['/settings/profile', 'Your profile'],
@@ -38,6 +39,25 @@ it('renders a screen for every navigation item and settings page', () => {
 })
 
 it('starts onboarding when there is no profile', () => {
-  const data = { ...sampleData(), profile: null, lastChange: null }
+  const data = { ...sampleData(), profile: null, lastChange: null, workout: null }
   expect(render('/settings', data)).toContain('Welcome')
+})
+
+it('shows the workout in progress on Today and the workout screen', () => {
+  const app = sampleData()
+  const session = startSession({
+    id: 's1',
+    day: app.plans[0].days[0],
+    equipmentProfileId: 'home',
+    now: NOW,
+  })
+  const data = {
+    ...app,
+    lastChange: null,
+    workout: { session, sets: [], previous: {} },
+  }
+  expect(render('/', data)).toContain('Resume workout')
+  const screen = render('/workout', data)
+  expect(screen).toContain('Dumbbell goblet squat')
+  expect(screen).toContain('LOG SET')
 })

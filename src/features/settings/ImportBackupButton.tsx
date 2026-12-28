@@ -13,12 +13,17 @@ export function ImportBackupButton({ store, label }: { store: Store; label: stri
     if (!file) return
     setStatus(undefined)
     try {
-      if (file.size > 10_000_000) return setStatus('That file is too large.')
+      if (file.size > 50_000_000) return setStatus('That file is too large.')
       const result = parseBackup(await file.text())
       if (!result.ok) return setStatus(result.error)
       const date = new Date(result.backup.exportedAt).toLocaleString()
+      const workouts = result.backup.data.sessions.filter(
+        (s) => s.status === 'completed',
+      ).length
       if (
-        !window.confirm(`Replace everything on this device with the backup from ${date}?`)
+        !window.confirm(
+          `Replace everything on this device, including workout history, with the backup from ${date}? It has ${workouts} completed ${workouts === 1 ? 'workout' : 'workouts'}.`,
+        )
       )
         return
       await store.restore(result.backup.data)

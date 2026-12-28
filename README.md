@@ -3,8 +3,9 @@
 A local-first workout companion that installs as a PWA on phones and desktops and works
 offline. No server, no accounts, no third-party fitness APIs.
 
-**Status:** Phase 1. Onboarding, equipment profiles, exercise library, rotating A/B/C
-plan, JSON backup and copy/paste AI mode work. Logging workouts arrives in Phase 2.
+**Status:** Phase 2. Onboarding, equipment profiles, exercise library, rotating A/B/C
+plan, workout logging with timers, JSON backup and copy/paste AI mode work. Form demos
+and progress charts come later.
 
 ## Setup
 
@@ -32,6 +33,10 @@ npm run dev
 - On first open, a short setup creates your profile. Change it later in Settings.
 - **Equipment:** Settings > Manage equipment. Switch between Home and Public Gym on any
   screen. When a change would alter your plan, the app asks before updating it.
+- **Workouts:** Today > **Start workout**. Set weight and reps with − and +, then tap
+  **LOG SET**; a rest timer starts. **Swap** changes an exercise, **All exercises** jumps
+  around, finishes or discards. Tap a logged set to remove it. You can leave or close the
+  app at any point and resume from Today.
 - **AI assistant:** Settings > Open assistant. Copy the prompt into any AI, paste the
   JSON reply back, then approve or reject it. The last applied change can be undone.
 - **Sample data:** `profiles/example.profile.json` shows the profile format. It holds

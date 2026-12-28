@@ -11,6 +11,9 @@
 
 /* Sidebar layout. The height check keeps phones in landscape on bottom tabs. */
 @custom-variant wide (@media (min-width: 48rem) and (min-height: 32rem));
+/* Small phones get tighter workout controls; sideways phones get two columns */
+@custom-variant short (@media (max-height: 40rem));
+@custom-variant sideways (@media (orientation: landscape) and (max-height: 32rem));
 
 @layer base {
   :root {
@@ -30,5 +33,12 @@
   /* Browsers give fieldsets a min-content width, which stops their rows shrinking */
   fieldset {
     min-width: 0;
+  }
+
+  /* Quick repeated taps on steppers shouldn't zoom the page */
+  button,
+  a,
+  label {
+    touch-action: manipulation;
   }
 }

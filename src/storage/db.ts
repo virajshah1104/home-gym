@@ -5,6 +5,7 @@ import type { EquipmentItem, EquipmentProfile } from '../domain/schemas/equipmen
 import type { Exercise } from '../domain/schemas/exercise.ts'
 import type { Plan } from '../domain/schemas/plan.ts'
 import type { UserProfile } from '../domain/schemas/profile.ts'
+import type { LoggedSet, WorkoutSession } from '../domain/schemas/workout.ts'
 
 export class HomeGymDb extends Dexie {
   profile!: Table<UserProfile, string>
@@ -14,6 +15,8 @@ export class HomeGymDb extends Dexie {
   exercises!: Table<Exercise, string>
   plans!: Table<Plan, string>
   lastChange!: Table<ChangeSet & { id: 'last' }, string>
+  sessions!: Table<WorkoutSession, string>
+  sets!: Table<LoggedSet, string>
 
   constructor(name = 'home-gym') {
     super(name)
@@ -26,6 +29,11 @@ export class HomeGymDb extends Dexie {
       exercises: 'id',
       plans: 'id',
       lastChange: 'id',
+    })
+    // Phase 2: workout history. Existing tables carry over unchanged.
+    this.version(2).stores({
+      sessions: 'id, status',
+      sets: 'id, sessionId, exerciseId',
     })
   }
 }

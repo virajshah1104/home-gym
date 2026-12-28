@@ -35,7 +35,7 @@ describe('parseBackup', () => {
 
   it.each([
     ['not JSON', 'nonsense'],
-    ['the wrong version', JSON.stringify({ ...backup(), version: 2 })],
+    ['an unknown version', JSON.stringify({ ...backup(), version: 3 })],
     [
       'equipment without its profile',
       JSON.stringify({

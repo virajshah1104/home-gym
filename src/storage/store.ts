@@ -1,12 +1,14 @@
 import { liveQuery, type Table } from 'dexie'
 import type { z } from 'zod'
+import { beginnerAbc } from '../data/planTemplates.ts'
 import type { ChangeSet, StoredData, Write } from '../domain/changes.ts'
 import {
-  appDataSchema,
   appSettingsSchema,
+  backupDataSchema,
   type AppData,
   type AppSettings,
   type Backup,
+  type BackupData,
 } from '../domain/schemas/backup.ts'
 import {
   equipmentItemSchema,
@@ -17,6 +19,21 @@ import {
 import { exerciseSchema, type Exercise } from '../domain/schemas/exercise.ts'
 import { planSchema, type Plan } from '../domain/schemas/plan.ts'
 import { userProfileSchema, type UserProfile } from '../domain/schemas/profile.ts'
+import {
+  loggedSetSchema,
+  workoutSessionSchema,
+  type LoggedSet,
+  type WorkoutSession,
+} from '../domain/schemas/workout.ts'
+import {
+  advanceQueue,
+  discardSession,
+  finishSession,
+  logSet,
+  removeSet,
+  type ActiveWorkout,
+  type SetEntry,
+} from '../domain/workout.ts'
 import { HomeGymDb } from './db.ts'
 import { seedDatabase } from './seed.ts'
 
@@ -35,12 +52,26 @@ export interface Store {
   equipment: Repository<EquipmentItem>
   exercises: Repository<Exercise>
   plans: Repository<Plan>
+  sessions: Repository<WorkoutSession>
+  sets: Repository<LoggedSet>
+  /** Refuses while another workout is in progress. */
+  startWorkout(session: WorkoutSession): Promise<void>
+  /** Reads and writes in one step, so quick taps never overwrite each other. */
+  updateWorkout(
+    sessionId: string,
+    change: (session: WorkoutSession) => WorkoutSession,
+  ): Promise<void>
+  logSet(sessionId: string, entry: SetEntry): Promise<void>
+  removeSet(sessionId: string, setId: string, now: string): Promise<void>
+  /** Completes the workout and moves the rotation on. */
+  finishWorkout(sessionId: string, now: string): Promise<void>
+  discardWorkout(sessionId: string, now: string): Promise<void>
   /** Applies approved writes together and remembers them for undo. */
   applyChange(change: ChangeSet): Promise<void>
   undoLastChange(): Promise<void>
   exportBackup(now: string): Promise<Backup>
   /** Replaces everything with already validated data. */
-  restore(data: AppData): Promise<void>
+  restore(data: BackupData): Promise<void>
   /** Calls `listener` now and after every write. Returns a function that stops. */
   watch(
     listener: (data: StoredData) => void,
@@ -76,6 +107,8 @@ export async function openStore(name?: string): Promise<Store> {
     db.exercises,
     db.plans,
   ]
+  const historyTables = [db.sessions, db.sets]
+  const allTables = [...dataTables, ...historyTables, db.lastChange]
 
   const tables = {
     equipment: repository(db.equipment, equipmentItemSchema),
@@ -94,6 +127,41 @@ export async function openStore(name?: string): Promise<Store> {
       exercises: await db.exercises.toArray(),
       plans: await db.plans.toArray(),
     }
+  }
+
+  const requireSession = async (id: string) => {
+    const session = await db.sessions.get(id)
+    if (!session) throw new Error('That workout no longer exists.')
+    return session
+  }
+
+  const setsOf = (sessionId: string) =>
+    db.sets.where('sessionId').equals(sessionId).toArray()
+
+  const putSession = async (session: WorkoutSession) => {
+    await db.sessions.put(workoutSessionSchema.parse(session))
+  }
+
+  /** The sets from the last completed workout that did this exercise. */
+  const previousSets = async (exerciseId: string) => {
+    const sets = await db.sets.where('exerciseId').equals(exerciseId).toArray()
+    const sessions = await db.sessions.bulkGet([...new Set(sets.map((s) => s.sessionId))])
+    const latest = sessions
+      .filter((session) => session?.status === 'completed')
+      .sort((a, b) => b!.startedAt.localeCompare(a!.startedAt))[0]
+    return sets
+      .filter((set) => set.sessionId === latest?.id)
+      .sort((a, b) => a.setNumber - b.setNumber)
+  }
+
+  const readWorkout = async (): Promise<ActiveWorkout | null> => {
+    const session = await db.sessions.where('status').equals('in_progress').first()
+    if (!session) return null
+    const previous: ActiveWorkout['previous'] = {}
+    for (const { exerciseId } of session.exercises) {
+      previous[exerciseId] = await previousSets(exerciseId)
+    }
+    return { session, sets: await setsOf(session.id), previous }
   }
 
   /**
@@ -124,6 +192,60 @@ export async function openStore(name?: string): Promise<Store> {
     settings: repository(db.settings, appSettingsSchema),
     equipmentProfiles: repository(db.equipmentProfiles, equipmentProfileSchema),
     ...tables,
+    sessions: repository(db.sessions, workoutSessionSchema),
+    sets: repository(db.sets, loggedSetSchema),
+
+    startWorkout: (session) =>
+      db.transaction('rw', db.sessions, async () => {
+        if (await db.sessions.where('status').equals('in_progress').count()) {
+          throw new Error('Finish or discard the workout in progress first.')
+        }
+        await putSession(session)
+      }),
+
+    updateWorkout: (sessionId, change) =>
+      db.transaction('rw', db.sessions, async () => {
+        await putSession(change(await requireSession(sessionId)))
+      }),
+
+    logSet: (sessionId, entry) =>
+      db.transaction('rw', historyTables, async () => {
+        const session = await requireSession(sessionId)
+        const result = logSet(session, await setsOf(sessionId), entry)
+        await db.sets.add(loggedSetSchema.parse(result.set))
+        await putSession(result.session)
+      }),
+
+    removeSet: (sessionId, setId, now) =>
+      db.transaction('rw', historyTables, async () => {
+        const session = await requireSession(sessionId)
+        const result = removeSet(session, await setsOf(sessionId), setId, now)
+        await db.sets.delete(setId)
+        await db.sets.bulkPut(result.renumbered)
+        await putSession(result.session)
+      }),
+
+    finishWorkout: (sessionId, now) =>
+      db.transaction('rw', [...historyTables, db.settings, db.plans], async () => {
+        const session = await requireSession(sessionId)
+        await putSession(finishSession(session, await setsOf(sessionId), now))
+        const settings = (await db.settings.get('app'))!
+        const plan = await db.plans.get(session.activeGymProfileId)
+        await db.settings.put({
+          ...settings,
+          nextDayIndex: advanceQueue(
+            plan?.days ?? beginnerAbc.days,
+            session.planDayId,
+            settings.nextDayIndex,
+          ),
+          updatedAt: now,
+        })
+      }),
+
+    discardWorkout: (sessionId, now) =>
+      db.transaction('rw', db.sessions, async () => {
+        await putSession(discardSession(await requireSession(sessionId), now))
+      }),
 
     applyChange: (change) =>
       db.transaction('rw', [...dataTables, db.lastChange], async () => {
@@ -141,21 +263,27 @@ export async function openStore(name?: string): Promise<Store> {
 
     exportBackup: async (now) => ({
       format: 'home-gym-backup',
-      version: 1,
+      version: 2,
       exportedAt: now,
-      data: await db.transaction('r', dataTables, readData),
+      data: await db.transaction('r', [...dataTables, ...historyTables], async () => ({
+        ...(await readData()),
+        sessions: await db.sessions.toArray(),
+        sets: await db.sets.toArray(),
+      })),
     }),
 
     restore: async (data) => {
-      const valid = appDataSchema.parse(data)
-      await db.transaction('rw', [...dataTables, db.lastChange], async () => {
-        await Promise.all([...dataTables, db.lastChange].map((table) => table.clear()))
+      const valid = backupDataSchema.parse(data)
+      await db.transaction('rw', allTables, async () => {
+        await Promise.all(allTables.map((table) => table.clear()))
         if (valid.profile) await db.profile.put(valid.profile)
         await db.settings.put(valid.settings)
         await db.equipmentProfiles.bulkPut(valid.equipmentProfiles)
         await db.equipment.bulkPut(valid.equipment)
         await db.exercises.bulkPut(valid.exercises)
         await db.plans.bulkPut(valid.plans)
+        await db.sessions.bulkPut(valid.sessions)
+        await db.sets.bulkPut(valid.sets)
       })
       await seedDatabase(db, new Date().toISOString())
     },
@@ -164,7 +292,7 @@ export async function openStore(name?: string): Promise<Store> {
       const subscription = liveQuery(async () => {
         const data = await readData()
         const change = await db.lastChange.get('last')
-        return { ...data, lastChange: change ?? null }
+        return { ...data, lastChange: change ?? null, workout: await readWorkout() }
       }).subscribe({ next: listener, error: onError })
       return () => subscription.unsubscribe()
     },

@@ -1,6 +1,9 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { dayAt } from '../../domain/planEngine.ts'
-import { nowIso } from '../../domain/ids.ts'
+import { newId, nowIso } from '../../domain/ids.ts'
+import type { PlanDay } from '../../domain/schemas/plan.ts'
+import { startSession, type ActiveWorkout } from '../../domain/workout.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Chips } from '../../ui/Chips.tsx'
@@ -11,10 +14,39 @@ import { ProfileSwitcher } from '../equipment/ProfileSwitcher.tsx'
 import { SlotList } from '../plan/SlotList.tsx'
 import { usePlan } from '../plan/usePlan.ts'
 
+const message = (reason: unknown) =>
+  reason instanceof Error ? reason.message : String(reason)
+
 export function TodayScreen() {
   const { store, data } = useAppData()
+  const navigate = useNavigate()
   const { equipmentProfile, plan, needsReview, exerciseById, capabilities } = usePlan()
+  const [error, setError] = useState<string>()
   const day = plan && dayAt(plan, data.settings.nextDayIndex)
+
+  const start = async (planDay: PlanDay) => {
+    try {
+      await store.startWorkout(
+        startSession({
+          id: newId(),
+          day: planDay,
+          equipmentProfileId: equipmentProfile.id,
+          now: nowIso(),
+        }),
+      )
+      await navigate('/workout')
+    } catch (reason) {
+      setError(message(reason))
+    }
+  }
+
+  if (data.workout) {
+    return (
+      <Screen title="Today">
+        <InProgress workout={data.workout} />
+      </Screen>
+    )
+  }
 
   return (
     <Screen title="Today">
@@ -41,6 +73,19 @@ export function TodayScreen() {
               })
             }
           />
+          <Button
+            variant="primary"
+            className="min-h-14 text-lg"
+            disabled={day.slots.every((slot) => !slot.exerciseId)}
+            onClick={() => void start(day)}
+          >
+            Start workout
+          </Button>
+          {error && (
+            <p role="alert" className="text-red-400">
+              {error}
+            </p>
+          )}
           <Card title={day.name}>
             <SlotList
               slots={day.slots}
@@ -49,12 +94,6 @@ export function TodayScreen() {
               capabilities={capabilities}
             />
           </Card>
-          <Button variant="primary" disabled className="min-h-14 text-lg">
-            Start workout
-          </Button>
-          <p className="text-muted text-center text-sm">
-            Logging sets arrives in Phase 2.
-          </p>
         </>
       ) : (
         <Card title={`No plan for ${equipmentProfile.name} yet`}>
@@ -65,5 +104,46 @@ export function TodayScreen() {
         </Card>
       )}
     </Screen>
+  )
+}
+
+function InProgress({ workout: { session, sets } }: { workout: ActiveWorkout }) {
+  const { store } = useAppData()
+  const [error, setError] = useState<string>()
+
+  const discard = async () => {
+    if (!window.confirm('Discard this workout? Its sets won’t count.')) return
+    try {
+      await store.discardWorkout(session.id, nowIso())
+    } catch (reason) {
+      setError(message(reason))
+    }
+  }
+
+  const started = new Date(session.startedAt).toLocaleString(undefined, {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+  return (
+    <Card title={`${session.dayName} in progress`}>
+      <p className="mb-3">
+        Started {started} · {sets.length} {sets.length === 1 ? 'set' : 'sets'} logged
+      </p>
+      <div className="flex flex-col gap-2">
+        <Link to="/workout" className={`${buttonClass.primary} min-h-14 text-lg`}>
+          Resume workout
+        </Link>
+        <Button variant="danger" onClick={() => void discard()}>
+          Discard
+        </Button>
+        {error && (
+          <p role="alert" className="text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
+    </Card>
   )
 }

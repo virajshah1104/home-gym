@@ -9,6 +9,7 @@ import { ProfileScreen } from './features/profile/ProfileScreen.tsx'
 import { ProgressScreen } from './features/progress/ProgressScreen.tsx'
 import { SettingsScreen } from './features/settings/SettingsScreen.tsx'
 import { TodayScreen } from './features/today/TodayScreen.tsx'
+import { WorkoutScreen } from './features/workout/WorkoutScreen.tsx'
 import { AppShell } from './ui/AppShell.tsx'
 
 export function AppRoutes() {
@@ -17,6 +18,8 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {/* Full screen, without tabs, so nothing gets tapped by mistake */}
+      <Route path="workout" element={<WorkoutScreen />} />
       <Route element={<AppShell />}>
         <Route index element={<TodayScreen />} />
         <Route path="plan" element={<PlanScreen />} />

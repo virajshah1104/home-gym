@@ -69,7 +69,8 @@ export function SettingsScreen() {
       </Card>
       <Card title="Backup">
         <p className="mb-3">
-          Data stays on this device. Export it to keep a copy or move to another device.
+          Data, including workout history, stays on this device. Export it to keep a copy
+          or move to another device.
         </p>
         <div className="flex flex-col items-start gap-2">
           <Button onClick={() => void exportData()}>Export backup</Button>

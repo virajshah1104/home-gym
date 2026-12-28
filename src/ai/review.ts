@@ -1,6 +1,7 @@
 import type { Write } from '../domain/changes.ts'
 import { capabilitiesOf, missingFor } from '../domain/equipment.ts'
 import { newId, slugify } from '../domain/ids.ts'
+import { pinExercise } from '../domain/planEngine.ts'
 import type { AppData } from '../domain/schemas/backup.ts'
 import {
   benchPositionLabels,
@@ -198,17 +199,7 @@ export function reviewProposal(
         `${exercises.get(slot.exerciseId ?? '')?.name ?? 'nothing'} → ${exercise.name}`,
       ],
     })
-    plan = {
-      ...plan,
-      days: plan.days.map((d) => ({
-        ...d,
-        slots: d.slots.map((s) =>
-          s.id === op.slotId ? { ...s, exerciseId: exercise.id } : s,
-        ),
-      })),
-      pins: { ...plan.pins, [op.slotId]: exercise.id },
-      updatedAt: now,
-    }
+    plan = pinExercise(plan, op.slotId, exercise.id, now)
   }
 
   const planWrites: Write[] =

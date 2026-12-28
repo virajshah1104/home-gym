@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { backupSchema, type AppData, type Backup } from './schemas/backup.ts'
+import { backupSchema, type Backup, type BackupData } from './schemas/backup.ts'
 
 export function describeIssues(error: z.ZodError): string {
   return error.issues
@@ -13,7 +13,7 @@ function hasDuplicates(records: { id: string }[]): boolean {
 }
 
 /** Checks the links between records, which the schema alone can't. */
-function referenceErrors(data: AppData): string[] {
+function referenceErrors(data: BackupData): string[] {
   const errors: string[] = []
   const profileIds = new Set(data.equipmentProfiles.map((profile) => profile.id))
 
@@ -22,8 +22,17 @@ function referenceErrors(data: AppData): string[] {
     equipment: data.equipment,
     exercises: data.exercises,
     plans: data.plans,
+    sessions: data.sessions,
+    sets: data.sets,
   })) {
     if (hasDuplicates(records)) errors.push(`${name} contains duplicate IDs`)
+  }
+  const sessionIds = new Set(data.sessions.map((session) => session.id))
+  if (data.sets.some((set) => !sessionIds.has(set.sessionId))) {
+    errors.push('Some sets belong to a workout that is missing')
+  }
+  if (data.sessions.filter((s) => s.status === 'in_progress').length > 1) {
+    errors.push('More than one workout is in progress')
   }
   if (!profileIds.has(data.settings.activeEquipmentProfileId)) {
     errors.push('The active equipment profile is missing')

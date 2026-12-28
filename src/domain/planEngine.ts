@@ -113,6 +113,26 @@ export function diffPlans(current: Plan, next: Plan): PlanChange[] {
   )
 }
 
+/** Puts the user's choice in a slot and keeps it through regeneration. */
+export function pinExercise(
+  plan: Plan,
+  slotId: string,
+  exerciseId: string,
+  now: string,
+): Plan {
+  return {
+    ...plan,
+    days: plan.days.map((day) => ({
+      ...day,
+      slots: day.slots.map((slot) =>
+        slot.id === slotId ? { ...slot, exerciseId } : slot,
+      ),
+    })),
+    pins: { ...plan.pins, [slotId]: exerciseId },
+    updatedAt: now,
+  }
+}
+
 export function dayAt(plan: Plan, index: number) {
   return plan.days[index % plan.days.length]
 }

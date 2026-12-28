@@ -3,9 +3,9 @@
 Static and local-first: React, TypeScript, Vite, Tailwind CSS, Zod, Dexie (IndexedDB)
 and Workbox, with no server of our own.
 
-Built so far (Phases 0 and 1): the app shell and offline support, onboarding, equipment
-profiles, the exercise library, the plan engine, JSON backup and copy/paste AI mode.
-Workout logging, charts and API key mode are not built yet.
+Built so far (Phases 0 to 2): the app shell and offline support, onboarding, equipment
+profiles, the exercise library, the plan engine, workout logging with timers, JSON
+backup and copy/paste AI mode. Form demos, charts and API key mode are not built yet.
 
 ## Folders
 
@@ -33,8 +33,26 @@ ESLint enforces the "may not import" column (tests may combine layers).
   stay removed. Built-in exercises are added or updated on each start.
 - Schema changes need a new Dexie `version()`; bump the backup `version` if the file
   format changes, and keep importing older ones.
-- Plan changes never rewrite history. Logged sets (Phase 2) keep what was actually done.
+- Plan changes never rewrite history. Logged sets keep what was actually done.
 - Real personal data never goes into the repository.
+
+## Workouts
+
+- Starting a workout copies the plan day into a `WorkoutSession`. Swaps, position, rest
+  and hold timers, unsaved stepper values and notes live in the session, so a killed app
+  resumes where it was. Only one session can be in progress.
+- Every change is a pure function in `src/domain/workout.ts`, applied in one database
+  transaction. Finished and discarded sessions never change.
+- Each `LoggedSet` belongs to a plan slot, so set numbers stay right after a swap.
+- Finishing moves the rotation to the day after the one done. Discarding doesn't.
+- A swap changes the session only. Ticking "use it in my plan" also pins it in the plan.
+- Timers store `startedAt` and `endsAt`. The screen only redraws them, so locking the
+  phone loses no time. iOS web apps can't vibrate or alert when locked.
+- The Screen Wake Lock is held on the workout screen and requested again on return.
+  Where it isn't available, the workout works the same.
+- The app never offers an update on the workout screen.
+- Volume is weight × reps (doubled for one side at a time), counting one dumbbell. Band
+  sets are left out, since a band's rating isn't the weight moved.
 
 ## Plans
 
@@ -45,8 +63,9 @@ ESLint enforces the "may not import" column (tests may combine layers).
   slot lists preferred exercises and fallback movements (for example a row when no
   vertical pull is possible).
 - Unreviewed (AI) exercises are used only if the user approves them into a slot.
-- The beginner template lowers each rep over 3 seconds. When the heaviest dumbbells get
-  easy, Phase 2 progression should slow reps further before asking for heavier weights.
+- The beginner template lowers each rep over 3 seconds. Progression suggestions are not
+  built yet. When they are, and the heaviest dumbbells get easy, they should slow reps
+  further before asking for heavier weights.
 - Each equipment profile keeps its own plan. When an equipment change would alter it,
   the user sees the differences and chooses whether to update. Approved choices are
   pinned and survive regeneration.
@@ -57,10 +76,10 @@ ESLint enforces the "may not import" column (tests may combine layers).
   app never reloads in the middle of a workout.
 - Hash routing and a relative base path let any static host serve the app, including a
   sub-path, with no 404 on refresh.
-- iOS Safari has no vibration and unreliable locked-screen alerts. Timers will be
-  computed from timestamps, with a screen wake lock during workouts.
-- Browsers may evict site data. Backups matter, and storage should request persistence
-  once real data exists.
+- iOS Safari has no vibration and unreliable locked-screen alerts, so timers are
+  computed from timestamps and the screen is kept on during workouts.
+- Browsers may evict site data. Backups matter, and the app asks for persistent storage
+  after setup.
 
 ## AI assistant
 
