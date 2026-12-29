@@ -1,6 +1,6 @@
 const chip = (selected: boolean) =>
-  `min-h-11 rounded-full border px-4 text-sm font-medium ${
-    selected ? 'border-accent bg-accent text-black' : 'border-line bg-bg text-white'
+  `min-h-11 rounded-full border px-4 text-sm font-medium transition-[scale] duration-100 active:scale-95 motion-reduce:transition-none ${
+    selected ? 'border-accent bg-accent text-on-accent' : 'border-line bg-bg text-fg'
   }`
 
 export function Chips<T extends string | number>({
@@ -18,7 +18,7 @@ export function Chips<T extends string | number>({
 }) {
   return (
     <fieldset>
-      <legend className={hideLabel ? 'sr-only' : 'mb-1 text-sm font-medium text-white'}>
+      <legend className={hideLabel ? 'sr-only' : 'mb-1 text-sm font-medium text-fg'}>
         {label}
       </legend>
       <div className="flex flex-wrap gap-2">
@@ -51,7 +51,7 @@ export function MultiChips<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1 text-sm font-medium text-white">{label}</legend>
+      <legend className="mb-1 text-sm font-medium text-fg">{label}</legend>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(options) as T[]).map((key) => {
           const selected = values.includes(key)

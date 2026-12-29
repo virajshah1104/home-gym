@@ -11,10 +11,13 @@ import {
 import { keysOf } from '../../domain/schemas/keys.ts'
 import { Card } from '../../ui/Card.tsx'
 import { Checkbox, Field } from '../../ui/Field.tsx'
+import { Icon } from '../../ui/Icon.tsx'
+import { Pill } from '../../ui/Pill.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { useAppData } from '../app/appData.ts'
 import { demoFor } from '../guide/content.ts'
+import { gymName } from '../equipment/useGyms.ts'
 import { GuideSheet } from '../guide/GuideSheet.tsx'
 
 const muscleList = (muscles: Muscle[]) =>
@@ -36,25 +39,23 @@ function ExerciseRow({
     <li>
       <button
         type="button"
-        className="bg-surface flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left"
+        className="bg-surface active:bg-line flex min-h-16 w-full items-center gap-3 rounded-2xl px-4 py-2 text-left"
         onClick={onOpen}
       >
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-white">{exercise.name}</span>
+          <span className="text-fg block font-semibold">{exercise.name}</span>
           <span className="flex flex-wrap gap-x-3 text-sm">
             <span className="text-muted">{muscleList(exercise.primaryMuscles)}</span>
             {missing.length > 0 && (
-              <span className="text-red-400">
+              <span className="text-danger">
                 Needs {capabilityList(missing).toLowerCase()}
               </span>
             )}
-            {!exercise.reviewed && <span className="text-amber-300">Unreviewed</span>}
+            {!exercise.reviewed && <span className="text-warn">Unreviewed</span>}
             {demoFor(exercise) && <span className="text-accent">Animated</span>}
           </span>
         </span>
-        <span className="text-accent shrink-0" aria-hidden="true">
-          ›
-        </span>
+        <Icon name="chevron" className="text-muted size-4" />
       </button>
     </li>
   )
@@ -75,6 +76,10 @@ export function LibraryScreen() {
     data.equipment.filter((item) => item.profileId === profile.id),
   )
   const search = query.trim().toLowerCase()
+  const animated = data.exercises.filter((e) => demoFor(e)).length
+  const available = data.exercises.filter(
+    (e) => missingFor(e, capabilities).length === 0,
+  ).length
   const results = data.exercises
     .map((exercise) => ({ exercise, missing: missingFor(exercise, capabilities) }))
     .filter(
@@ -89,6 +94,12 @@ export function LibraryScreen() {
 
   return (
     <Screen title="Library">
+      <p className="flex flex-wrap gap-2">
+        <Pill>{data.exercises.length} exercises</Pill>
+        <Pill tone="accent">{animated} animated</Pill>
+        <Pill>{data.exercises.length - animated} guide only</Pill>
+        <Pill>{available} with your gear</Pill>
+      </p>
       <input
         type="search"
         aria-label="Search exercises"
@@ -128,7 +139,7 @@ export function LibraryScreen() {
         </Field>
       </div>
       <Checkbox
-        label={`Available with your gear (${profile.name})`}
+        label={`Available with your gear (${gymName(profile)})`}
         checked={onlyAvailable}
         onChange={setOnlyAvailable}
       />

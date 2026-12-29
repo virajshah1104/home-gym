@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import { BrandFooter } from './BrandFooter.tsx'
 import { navItems } from './navItems.ts'
 import { UpdatePrompt } from './UpdatePrompt.tsx'
 
@@ -21,8 +22,8 @@ export function AppShell() {
             to={path}
             end={path === '/'}
             className={({ isActive }) =>
-              `wide:flex-none wide:flex-row wide:justify-start wide:gap-3 wide:rounded-lg wide:px-3 wide:text-base flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${
-                isActive ? 'text-accent wide:bg-surface' : 'text-muted hover:text-white'
+              `wide:flex-none wide:flex-row wide:justify-start wide:gap-3 wide:rounded-xl wide:px-3 wide:text-base active:bg-surface flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium ${
+                isActive ? 'text-accent wide:bg-surface' : 'text-muted hover:text-fg'
               }`
             }
           >
@@ -41,6 +42,7 @@ export function AppShell() {
             {label}
           </NavLink>
         ))}
+        <BrandFooter className="wide:block mt-auto hidden px-3 py-2" />
       </nav>
     </div>
   )

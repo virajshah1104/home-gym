@@ -28,7 +28,7 @@ export function Sheet({
       onClose={onClose}
       // Taps on the backdrop land on the dialog itself
       onClick={(event) => event.target === ref.current && onClose()}
-      className="bg-surface border-line m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-2xl rounded-t-3xl border-t p-0 text-white backdrop:bg-black/70"
+      className="bg-surface border-line text-fg m-0 mx-auto mt-auto max-h-[85dvh] w-full max-w-2xl rounded-t-3xl border-t p-0 backdrop:bg-black/70"
     >
       {open && (
         <div className="flex max-h-[85dvh] flex-col">

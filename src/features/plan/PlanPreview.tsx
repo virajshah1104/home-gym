@@ -37,7 +37,7 @@ export function PlanPreview({
               <p className="text-sm">
                 {change.dayName} · {change.label}
               </p>
-              <p className="text-white">
+              <p className="text-fg">
                 <s className="text-muted">{name(change.from)}</s> →{' '}
                 <strong>{name(change.to)}</strong>
               </p>

@@ -26,10 +26,12 @@ import {
   type WorkoutSummary,
 } from '../../domain/workout.ts'
 import { Button } from '../../ui/Button.tsx'
+import { Icon } from '../../ui/Icon.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { TimerRing } from '../../ui/TimerRing.tsx'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { DemoCard } from '../guide/DemoCard.tsx'
 import { GuideSheet } from '../guide/GuideSheet.tsx'
@@ -53,6 +55,7 @@ export function ActiveWorkoutView({
   const navigate = useNavigate()
   const now = useNow()
   const screenOn = useWakeLock()
+  const toast = useToast()
   const [sheet, setSheet] = useState<'list' | 'swap' | 'guide'>()
   const [error, setError] = useState<string>()
   const lastLogged = useRef(-DOUBLE_TAP_MS)
@@ -108,8 +111,8 @@ export function ActiveWorkoutView({
         seconds = state.done ? state.totalSeconds : Math.max(1, state.elapsedSeconds)
       }
     }
-    void run(() =>
-      store.logSet(session.id, {
+    void run(async () => {
+      await store.logSet(session.id, {
         id: newId(),
         slotId: item.slotId,
         weight: entry.weight,
@@ -118,13 +121,17 @@ export function ActiveWorkoutView({
         durationSeconds: timed ? seconds : null,
         notes: draft?.notes,
         now: at,
-      }),
-    )
+      })
+      toast(`Set ${logged.length + 1} logged`)
+    })
   }
 
   const removeSet = (setId: string, setNumber: number) => {
     if (!window.confirm(`Remove set ${setNumber}?`)) return
-    void run(() => store.removeSet(session.id, setId, nowIso()))
+    void run(async () => {
+      await store.removeSet(session.id, setId, nowIso())
+      toast('Set removed')
+    })
   }
 
   const swap = (next: Exercise, saveToPlan: boolean) => {
@@ -137,6 +144,11 @@ export function ActiveWorkoutView({
       if (saveToPlan && plan) {
         await store.plans.save(pinExercise(plan, item.slotId, next.id, nowIso()))
       }
+      toast(
+        saveToPlan && plan
+          ? `Swapped to ${next.name}, plan updated`
+          : `Swapped to ${next.name}`,
+      )
     })
   }
 
@@ -160,6 +172,7 @@ export function ActiveWorkoutView({
     if (!window.confirm('Discard this workout? Its sets won’t count.')) return
     void run(async () => {
       await store.discardWorkout(session.id, nowIso())
+      toast('Workout discarded')
       await navigate('/')
     })
   }
@@ -194,7 +207,7 @@ export function ActiveWorkoutView({
                 setsInSlot(sets, e.slotId).length >= e.prescription.sets
                   ? 'bg-accent'
                   : i === index
-                    ? 'bg-white'
+                    ? 'bg-fg'
                     : 'bg-line'
               }`}
             />
@@ -212,7 +225,7 @@ export function ActiveWorkoutView({
               {exercise?.name ?? 'Removed exercise'}
             </h1>
             <p className="text-muted">
-              <strong className="text-white">
+              <strong className="text-fg">
                 {logged.length < plannedSets
                   ? `Set ${logged.length + 1} of ${plannedSets}`
                   : logged.length === plannedSets
@@ -223,7 +236,7 @@ export function ActiveWorkoutView({
               {!timed && lowerSeconds && ` · lower for ${lowerSeconds} s`}
             </p>
             {missing.length > 0 && (
-              <p className="text-amber-300">
+              <p className="text-warn">
                 Needs {missing.map((c) => capabilityLabels[c].toLowerCase()).join(', ')}.
                 Swap it for something you have.
               </p>
@@ -322,7 +335,7 @@ export function ActiveWorkoutView({
           />
 
           {error && (
-            <p role="alert" className="text-red-400">
+            <p role="alert" className="text-danger">
               {error}
             </p>
           )}
@@ -414,8 +427,14 @@ export function ActiveWorkoutView({
           )}
 
           <div className="grid grid-cols-2 gap-2">
-            <Button onClick={() => setSheet('swap')}>⇄ Swap</Button>
-            <Button onClick={() => setSheet('list')}>▲ All exercises</Button>
+            <Button onClick={() => setSheet('swap')}>
+              <Icon name="swap" />
+              Swap
+            </Button>
+            <Button onClick={() => setSheet('list')}>
+              <Icon name="list" />
+              All exercises
+            </Button>
           </div>
         </div>
       </footer>

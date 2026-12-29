@@ -156,7 +156,10 @@ it('advances the rotation when a workout is finished, not when discarded', async
   await store.logSet('b', squatSet('set-1'))
   await store.finishWorkout('b', NOW)
   expect((await store.settings.get('app'))?.nextDayIndex).toBe(1)
-  expect((await snapshot(store)).workout).toBeNull()
+  const after = await snapshot(store)
+  expect(after.workout).toBeNull()
+  // Discarded workouts don't count towards the stats
+  expect(after.history).toMatchObject({ sessions: [{ id: 'b' }], sets: 1 })
 })
 
 it('upgrades a Phase 1 database without losing data', async () => {

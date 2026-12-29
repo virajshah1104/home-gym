@@ -1,5 +1,5 @@
 const stepButton =
-  'bg-surface border-line size-14 shrink-0 rounded-2xl border text-3xl leading-none font-semibold active:bg-line disabled:opacity-30 short:size-12'
+  'bg-surface border-line size-14 shrink-0 rounded-2xl border text-3xl leading-none font-semibold select-none transition-[scale] duration-100 active:bg-line active:scale-95 disabled:opacity-30 disabled:active:scale-100 motion-reduce:transition-none short:size-12'
 
 /** Large − and + buttons around a value, for one-handed use. */
 export function Stepper({

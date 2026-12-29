@@ -33,7 +33,7 @@ export function SlotList({
             <p className="text-muted text-xs font-semibold tracking-wide uppercase">
               {slot.label}
             </p>
-            <p className="text-lg font-semibold text-white">
+            <p className="text-fg text-lg font-semibold">
               {exercise?.name ?? 'Nothing fits your equipment'}
             </p>
             {exercise && (
@@ -41,12 +41,12 @@ export function SlotList({
             )}
             <p className="mt-1 flex flex-wrap gap-2 text-xs">
               {exercise && exercise.slot !== slot.slot && (
-                <span className="text-amber-300">
+                <span className="text-warn">
                   Substitute: {slotLabels[exercise.slot].toLowerCase()}
                 </span>
               )}
               {missing.length > 0 && (
-                <span className="text-red-400">
+                <span className="text-danger">
                   Needs {missing.map((c) => capabilityLabels[c].toLowerCase()).join(', ')}
                 </span>
               )}
@@ -54,7 +54,7 @@ export function SlotList({
                 <span className="text-accent">Your choice</span>
               )}
               {exercise && !exercise.reviewed && (
-                <span className="text-amber-300">Unreviewed</span>
+                <span className="text-warn">Unreviewed</span>
               )}
             </p>
           </li>

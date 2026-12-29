@@ -11,6 +11,7 @@ import { Checkbox } from '../../ui/Field.tsx'
 import { Chips } from '../../ui/Chips.tsx'
 import { UpdatePrompt } from '../../ui/UpdatePrompt.tsx'
 import { useAppData } from '../app/appData.ts'
+import { gymName } from '../equipment/useGyms.ts'
 import {
   BodyFields,
   DietFields,
@@ -128,7 +129,7 @@ export function OnboardingScreen() {
                 label="Where will you train first?"
                 options={data.equipmentProfiles.map((p) => ({
                   value: p.id,
-                  label: p.name,
+                  label: gymName(p),
                 }))}
                 value={profileId}
                 onChange={(id) => {
@@ -168,7 +169,7 @@ export function OnboardingScreen() {
             <ImportBackupButton store={store} label="Restore from a backup" />
           )}
           {error && (
-            <p role="alert" className="whitespace-pre-line text-red-400">
+            <p role="alert" className="text-danger whitespace-pre-line">
               {error}
             </p>
           )}

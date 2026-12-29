@@ -2,6 +2,7 @@ import type { AppData } from './schemas/backup.ts'
 import type { EquipmentItem } from './schemas/equipment.ts'
 import type { Exercise } from './schemas/exercise.ts'
 import type { Plan } from './schemas/plan.ts'
+import type { WorkoutHistory } from './stats.ts'
 import type { ActiveWorkout } from './workout.ts'
 
 /** One record before and after a change. `null` means it did not exist. */
@@ -21,4 +22,5 @@ export type StoredData = AppData & {
   lastChange: ChangeSet | null
   /** The workout in progress, if any. */
   workout: ActiveWorkout | null
+  history: WorkoutHistory
 }

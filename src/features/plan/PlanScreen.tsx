@@ -4,8 +4,10 @@ import type { Plan } from '../../domain/schemas/plan.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { ProfileSwitcher } from '../equipment/ProfileSwitcher.tsx'
+import { DaySummary } from './DaySummary.tsx'
 import { PlanPreview } from './PlanPreview.tsx'
 import { SlotList } from './SlotList.tsx'
 import { usePlan } from './usePlan.ts'
@@ -18,9 +20,12 @@ export function PlanScreen() {
   const [preview, setPreview] = useState<Plan>()
   const shownPreview = preview?.id === equipmentProfile.id ? preview : undefined
 
+  const toast = useToast()
+
   const apply = async (next: Plan) => {
     await state.save(next)
     setPreview(undefined)
+    toast('Plan updated')
   }
 
   if (!plan) {
@@ -36,6 +41,7 @@ export function PlanScreen() {
         </Card>
         {proposed.days.map((day) => (
           <Card key={day.id} title={day.name}>
+            <DaySummary day={day} exerciseById={exerciseById} />
             <SlotList
               slots={day.slots}
               pins={{}}
@@ -60,7 +66,7 @@ export function PlanScreen() {
             next={state.build()}
             exerciseById={exerciseById}
             onApply={() => void apply(state.build())}
-            onCancel={() => void state.keepCurrent()}
+            onCancel={() => void state.keepCurrent()?.then(() => toast('Kept your plan'))}
             cancelLabel="Keep current"
           />
         </Card>
@@ -73,6 +79,7 @@ export function PlanScreen() {
           key={day.id}
           title={day.id === nextDay.id ? `${day.name} · Next` : day.name}
         >
+          <DaySummary day={day} exerciseById={exerciseById} />
           <SlotList
             slots={day.slots}
             pins={plan.pins}

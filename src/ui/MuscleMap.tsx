@@ -27,11 +27,11 @@ const patches: Record<Muscle, { front?: Patch; back?: Patch }> = {
 
 function Body({ view }: { view: 'front' | 'back' }) {
   return (
-    <g stroke="#2e2e2e" strokeLinecap="round" fill="none">
-      <circle cx="0" cy="17" r="11" fill="#2e2e2e" stroke="none" />
+    <g stroke="var(--color-silhouette)" strokeLinecap="round" fill="none">
+      <circle cx="0" cy="17" r="11" fill="var(--color-silhouette)" stroke="none" />
       <path
         d="M-24 36 H24 L15 92 L19 110 H-19 L-15 92 Z"
-        fill="#2e2e2e"
+        fill="var(--color-silhouette)"
         strokeWidth="6"
       />
       {[-1, 1].map((s) => (
@@ -43,7 +43,13 @@ function Body({ view }: { view: 'front' | 'back' }) {
           />
         </g>
       ))}
-      <text y="212" textAnchor="middle" fontSize="12" fill="#a3a3a3" stroke="none">
+      <text
+        y="212"
+        textAnchor="middle"
+        fontSize="12"
+        fill="var(--color-muted)"
+        stroke="none"
+      >
         {view === 'front' ? 'Front' : 'Back'}
       </text>
     </g>

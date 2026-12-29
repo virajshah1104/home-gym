@@ -7,12 +7,15 @@ import { startSession, type ActiveWorkout } from '../../domain/workout.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Chips } from '../../ui/Chips.tsx'
+import { Icon } from '../../ui/Icon.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { buttonClass } from '../../ui/styles.ts'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
-import { ProfileSwitcher } from '../equipment/ProfileSwitcher.tsx'
+import { DaySummary } from '../plan/DaySummary.tsx'
 import { SlotList } from '../plan/SlotList.tsx'
 import { usePlan } from '../plan/usePlan.ts'
+import { TodayHero } from './TodayHero.tsx'
 
 const message = (reason: unknown) =>
   reason instanceof Error ? reason.message : String(reason)
@@ -43,6 +46,7 @@ export function TodayScreen() {
   if (data.workout) {
     return (
       <Screen title="Today">
+        <TodayHero />
         <InProgress workout={data.workout} />
       </Screen>
     )
@@ -50,7 +54,7 @@ export function TodayScreen() {
 
   return (
     <Screen title="Today">
-      <ProfileSwitcher />
+      <TodayHero />
       {needsReview && (
         <Card title="Your equipment changed">
           <p className="mb-3">Review the suggested changes before your next workout.</p>
@@ -73,20 +77,22 @@ export function TodayScreen() {
               })
             }
           />
-          <Button
-            variant="primary"
-            className="min-h-14 text-lg"
-            disabled={day.slots.every((slot) => !slot.exerciseId)}
-            onClick={() => void start(day)}
-          >
-            Start workout
-          </Button>
-          {error && (
-            <p role="alert" className="text-red-400">
-              {error}
-            </p>
-          )}
           <Card title={day.name}>
+            <DaySummary day={day} exerciseById={exerciseById} />
+            <Button
+              variant="primary"
+              className="min-h-14 w-full text-lg"
+              disabled={day.slots.every((slot) => !slot.exerciseId)}
+              onClick={() => void start(day)}
+            >
+              <Icon name="play" />
+              Start workout
+            </Button>
+            {error && (
+              <p role="alert" className="text-danger pt-2">
+                {error}
+              </p>
+            )}
             <SlotList
               slots={day.slots}
               pins={plan.pins}
@@ -109,12 +115,14 @@ export function TodayScreen() {
 
 function InProgress({ workout: { session, sets } }: { workout: ActiveWorkout }) {
   const { store } = useAppData()
+  const toast = useToast()
   const [error, setError] = useState<string>()
 
   const discard = async () => {
     if (!window.confirm('Discard this workout? Its sets won’t count.')) return
     try {
       await store.discardWorkout(session.id, nowIso())
+      toast('Workout discarded')
     } catch (reason) {
       setError(message(reason))
     }
@@ -139,7 +147,7 @@ function InProgress({ workout: { session, sets } }: { workout: ActiveWorkout }) 
           Discard
         </Button>
         {error && (
-          <p role="alert" className="text-red-400">
+          <p role="alert" className="text-danger">
             {error}
           </p>
         )}

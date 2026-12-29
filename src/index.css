@@ -1,12 +1,27 @@
 /* Only scan src/, so words in docs don't end up as CSS */
 @import 'tailwindcss' source('.');
 
-@theme {
+/* `static` keeps every variable, including the ones only the drawings use */
+@theme static {
   --color-bg: #0a0a0a;
   --color-surface: #161616;
   --color-line: #262626;
+  --color-fg: #ffffff;
   --color-muted: #a3a3a3;
   --color-accent: #c6ff3d;
+  --color-on-accent: #000000;
+  --color-warn: #fcd34d;
+  --color-danger: #f87171;
+  /* Exercise drawings and the muscle map */
+  --color-figure: #ffffff;
+  --color-figure-torso: #d4d4d4;
+  --color-figure-far: #6b6b6b;
+  --color-equipment: #525252;
+  --color-floor: #404040;
+  --color-mat: #566e22;
+  --color-weight: #c6ff3d;
+  --color-weight-far: #84a82e;
+  --color-silhouette: #2e2e2e;
 }
 
 /* Sidebar layout. The height check keeps phones in landscape on bottom tabs. */
@@ -21,9 +36,67 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Deeper greens and charcoal so text stays crisp on light backgrounds */
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --color-bg: #f4f4f2;
+    --color-surface: #ffffff;
+    --color-line: #dcdcd7;
+    --color-fg: #141414;
+    --color-muted: #55555c;
+    --color-accent: #3a6600;
+    --color-on-accent: #ffffff;
+    --color-warn: #8a4b00;
+    --color-danger: #b91c1c;
+    --color-figure: #1f1f23;
+    --color-figure-torso: #55555c;
+    --color-figure-far: #a9a9ae;
+    --color-equipment: #c4c4be;
+    --color-floor: #b0b0aa;
+    --color-mat: #a9cc5c;
+    --color-weight: #5c9e00;
+    --color-weight-far: #a7c96b;
+    --color-silhouette: #e2e2de;
+  }
+
   body {
-    @apply bg-bg text-white antialiased;
+    @apply bg-bg text-fg antialiased;
     overscroll-behavior: none;
+  }
+
+  /*
+   * iOS draws a white clock over the app. In the light theme, a dark strip behind it
+   * keeps it readable. It has no height where nothing overlaps the page.
+   */
+  #status-strip {
+    display: none;
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    background-color: #141414;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  :root[data-theme='light'] #status-strip {
+    display: block;
+  }
+
+  .toast {
+    animation: toast-in 180ms ease-out;
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation: none;
+    }
   }
 
   :focus-visible {

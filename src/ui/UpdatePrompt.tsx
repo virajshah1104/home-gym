@@ -1,4 +1,5 @@
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { buttonClass } from './styles.ts'
 
 export function UpdatePrompt() {
   const {
@@ -16,7 +17,7 @@ export function UpdatePrompt() {
       <span>A new version is ready.</span>
       <button
         type="button"
-        className="bg-accent min-h-11 rounded-lg px-4 font-bold text-black"
+        className={`${buttonClass.primary} font-bold`}
         onClick={() => void updateServiceWorker()}
       >
         Update

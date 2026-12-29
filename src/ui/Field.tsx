@@ -11,7 +11,7 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-white">{label}</span>
+      <span className="text-sm font-medium text-fg">{label}</span>
       {children}
       {hint && <span className="text-muted text-sm">{hint}</span>}
     </label>
@@ -28,7 +28,7 @@ export function Checkbox({
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label className="flex min-h-11 items-center gap-3 text-white">
+    <label className="flex min-h-11 items-center gap-3 text-fg">
       <input
         type="checkbox"
         className="accent-accent size-5 shrink-0"

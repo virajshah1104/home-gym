@@ -141,7 +141,7 @@ export function AssistantScreen() {
       </Card>
 
       {error && (
-        <p role="alert" className="whitespace-pre-line text-red-400">
+        <p role="alert" className="text-danger whitespace-pre-line">
           {error}
         </p>
       )}
@@ -149,11 +149,11 @@ export function AssistantScreen() {
 
       {shown && (
         <Card title="3. Review">
-          <p className="text-white">{shown.summary}</p>
+          <p className="text-fg">{shown.summary}</p>
           <ul className="my-3 flex flex-col gap-3">
             {shown.review.preview.map((item, index) => (
-              <li key={index} className="border-line rounded-lg border p-3">
-                <p className="font-semibold text-white">{item.title}</p>
+              <li key={index} className="border-line rounded-xl border p-3">
+                <p className="text-fg font-semibold">{item.title}</p>
                 {item.lines.map((line, i) => (
                   <p key={i} className="text-sm break-words">
                     {line}
@@ -163,7 +163,7 @@ export function AssistantScreen() {
             ))}
           </ul>
           {shown.review.errors.length > 0 && (
-            <ul role="alert" className="mb-3 text-red-400">
+            <ul role="alert" className="text-danger mb-3">
               {shown.review.errors.map((problem) => (
                 <li key={problem}>{problem}</li>
               ))}
@@ -186,7 +186,7 @@ export function AssistantScreen() {
 
       {data.lastChange && (
         <Card title="Last applied change">
-          <p className="mb-1 text-white">{data.lastChange.summary}</p>
+          <p className="text-fg mb-1">{data.lastChange.summary}</p>
           <p className="mb-3 text-sm">
             {new Date(data.lastChange.appliedAt).toLocaleString()}
           </p>

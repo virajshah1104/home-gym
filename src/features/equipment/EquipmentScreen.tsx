@@ -11,6 +11,7 @@ import { formatWeight, type WeightUnit } from '../../domain/units.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { EquipmentItemForm } from './EquipmentItemForm.tsx'
 import { ProfileSwitcher } from './ProfileSwitcher.tsx'
@@ -49,6 +50,7 @@ export function EquipmentScreen() {
   // 'new' while adding, otherwise the ID of the item being edited
   const [editing, setEditing] = useState<string>()
   const unit = data.profile?.units ?? 'lb'
+  const toast = useToast()
 
   const kinds = keysOf(equipmentKindLabels)
   const items = data.equipment
@@ -62,10 +64,12 @@ export function EquipmentScreen() {
   const save = async (item: EquipmentItem) => {
     await store.equipment.save(item)
     setEditing(undefined)
+    toast('Equipment saved')
   }
 
   const remove = (item: EquipmentItem) => {
-    if (window.confirm(`Remove “${item.name}”?`)) void store.equipment.remove(item.id)
+    if (!window.confirm(`Remove “${item.name}”?`)) return
+    void store.equipment.remove(item.id).then(() => toast('Equipment removed'))
   }
 
   return (
@@ -110,7 +114,7 @@ export function EquipmentScreen() {
             <>
               <p className="text-sm">{equipmentKindLabels[item.kind]}</p>
               {summary(item, unit).map((line) => (
-                <p key={line} className="text-white">
+                <p key={line} className="text-fg">
                   {line}
                 </p>
               ))}

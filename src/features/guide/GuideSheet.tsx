@@ -86,7 +86,7 @@ function Guide({ exercise, lowerSeconds = 3, weight, rest }: Props) {
               role="tab"
               aria-selected={tab === key}
               className={`min-h-11 rounded-full border text-sm font-semibold ${
-                tab === key ? 'border-accent bg-accent text-black' : 'border-line'
+                tab === key ? 'border-accent bg-accent text-on-accent' : 'border-line'
               }`}
               onClick={() => setTab(key)}
             >
@@ -97,7 +97,7 @@ function Guide({ exercise, lowerSeconds = 3, weight, rest }: Props) {
       </div>
 
       {!exercise.reviewed && (
-        <p className="rounded-xl border border-amber-300 p-3 text-amber-300">
+        <p className="border-warn text-warn rounded-xl border p-3">
           Unreviewed. Check the movement with a source you trust before trying it.
         </p>
       )}

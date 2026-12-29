@@ -14,10 +14,11 @@ vi.mock('virtual:pwa-register/react', () => ({
   useRegisterSW: () => ({ needRefresh: [false], updateServiceWorker: vi.fn() }),
 }))
 
-function render(path: string, data: StoredData) {
+function render(path: string, data: Omit<StoredData, 'history'>) {
+  const history = { sessions: [], sets: 0 }
   // Rendering doesn't write, so no store is needed
   return renderToString(
-    <AppDataContext value={{ store: {} as Store, data }}>
+    <AppDataContext value={{ store: {} as Store, data: { history, ...data } }}>
       <MemoryRouter initialEntries={[path]}>
         <AppRoutes />
       </MemoryRouter>

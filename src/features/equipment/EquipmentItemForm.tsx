@@ -99,7 +99,7 @@ export function EquipmentItemForm({
 
       {form.kind === 'dumbbells' && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium text-white">Weights you own</legend>
+          <legend className="mb-1 text-sm font-medium text-fg">Weights you own</legend>
           <div className="@container flex flex-col gap-2">
             {form.weights.map((weight, index) => (
               // On very narrow screens, pair/single moves to a second line
@@ -171,7 +171,7 @@ export function EquipmentItemForm({
       {form.kind === 'resistance_bands' && (
         <>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium text-white">
+            <legend className="mb-1 text-sm font-medium text-fg">
               Bands (name and resistance)
             </legend>
             {form.bands.map((band, index) => (
@@ -280,7 +280,7 @@ export function EquipmentItemForm({
         />
       </Field>
       {error && (
-        <p role="alert" className="whitespace-pre-line text-red-400">
+        <p role="alert" className="text-danger whitespace-pre-line">
           {error}
         </p>
       )}

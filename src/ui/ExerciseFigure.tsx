@@ -14,12 +14,16 @@ function Limb({ joints, far }: { joints: Point[]; far: boolean }) {
   return (
     <g strokeLinejoin="round">
       {!far && <polyline {...line} stroke="var(--color-surface)" strokeWidth="13" />}
-      <polyline {...line} stroke={far ? '#6b6b6b' : '#fff'} strokeWidth="9" />
+      <polyline
+        {...line}
+        stroke={far ? 'var(--color-figure-far)' : 'var(--color-figure)'}
+        strokeWidth="9"
+      />
     </g>
   )
 }
 
-/** A hex dumbbell in your accent colour, centred on the hand. */
+/** A hex dumbbell in your weight colour, centred on the hand. */
 function Dumbbell({
   at: [x, y],
   view,
@@ -29,7 +33,7 @@ function Dumbbell({
   view: Demo['dumbbells'][number]['view']
   far: boolean
 }) {
-  const colour = far ? '#84a82e' : 'var(--color-accent)'
+  const colour = far ? 'var(--color-weight-far)' : 'var(--color-weight)'
   if (view === 'end') {
     const hexagon = Array.from({ length: 6 }, (_, i): Point => {
       const angle = (i * Math.PI) / 3
@@ -105,7 +109,14 @@ export function ExerciseFigure({
 
   return (
     <svg viewBox="0 0 240 180" className={className} aria-hidden="true">
-      <line x1="10" x2="230" y1={FLOOR} y2={FLOOR} stroke="#404040" strokeWidth="2" />
+      <line
+        x1="10"
+        x2="230"
+        y1={FLOOR}
+        y2={FLOOR}
+        stroke="var(--color-floor)"
+        strokeWidth="2"
+      />
       {demo.mat && (
         <rect
           x={demo.mat[0]}
@@ -113,11 +124,11 @@ export function ExerciseFigure({
           width={demo.mat[1] - demo.mat[0]}
           height="5"
           rx="2.5"
-          fill="#566e22"
+          fill="var(--color-mat)"
         />
       )}
       {demo.bench && (
-        <g stroke="#525252" strokeLinecap="round">
+        <g stroke="var(--color-equipment)" strokeLinecap="round">
           {demo.bench.legs.map(([x, y]) => (
             <line key={x} x1={x} x2={x} y1={y} y2={FLOOR - 3} strokeWidth="5" />
           ))}
@@ -130,11 +141,11 @@ export function ExerciseFigure({
       {dumbbells('far')}
       <polyline
         points={points(figure.near.hip, figure.near.shoulder)}
-        stroke="#d4d4d4"
+        stroke="var(--color-figure-torso)"
         strokeWidth="18"
         strokeLinecap="round"
       />
-      <circle cx={figure.head[0]} cy={figure.head[1]} r="10" fill="#fff" />
+      <circle cx={figure.head[0]} cy={figure.head[1]} r="10" fill="var(--color-figure)" />
       {limbs(figure.near, 0)}
       {dumbbells('near')}
     </svg>

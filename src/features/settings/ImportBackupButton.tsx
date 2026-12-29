@@ -2,9 +2,11 @@ import { useState, type ChangeEvent } from 'react'
 import { parseBackup } from '../../domain/backup.ts'
 import type { Store } from '../../storage/store.ts'
 import { buttonClass } from '../../ui/styles.ts'
+import { useToast } from '../../ui/toast.ts'
 
 export function ImportBackupButton({ store, label }: { store: Store; label: string }) {
   const [status, setStatus] = useState<string>()
+  const toast = useToast()
 
   const restore = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.currentTarget
@@ -27,7 +29,7 @@ export function ImportBackupButton({ store, label }: { store: Store; label: stri
       )
         return
       await store.restore(result.backup.data)
-      setStatus('Backup restored.')
+      toast('Backup restored')
     } catch (reason) {
       setStatus(reason instanceof Error ? reason.message : String(reason))
     }

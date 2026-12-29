@@ -86,6 +86,19 @@ ESLint enforces the "may not import" column (tests may combine layers).
 - Exercises without a drawing show a muscle map. Unreviewed ones never get a drawing and
   are labelled; their own cues and mistakes are shown as text.
 
+## Look and feel
+
+- Colors are CSS variables in `src/index.css`. Dark is the default; `[data-theme='light']`
+  overrides them with deeper greens so text stays readable. Use the variables (such as
+  `text-fg` or `text-danger`), never fixed colors.
+- The theme choice is a device setting in `localStorage`, not part of your data or
+  backups. A script in `index.html` applies it before the first paint. In the light theme
+  a dark strip sits behind the iOS status bar, whose clock is white.
+- Toasts (`useToast`) confirm actions at the top of the screen and ignore taps, so they
+  never cover the workout controls.
+- The footer and Settings show the version and commit, which tells you which build a
+  device has. Change the credit in `src/ui/brand.ts`.
+
 ## PWA and hosting
 
 - Workbox precaches the whole build. Updates wait for the user to tap **Update**, so the

@@ -1,8 +1,8 @@
 /**
  * Saves a file. Touch devices get the share sheet so iOS can put it in Files. If the
- * share is refused, it falls back to a download.
+ * share is refused, it falls back to a download. Returns false if the user cancelled.
  */
-export async function saveFile(name: string, text: string): Promise<void> {
+export async function saveFile(name: string, text: string): Promise<boolean> {
   const file = new File([text], name, { type: 'application/json' })
   if (
     matchMedia('(pointer: coarse)').matches &&
@@ -10,10 +10,10 @@ export async function saveFile(name: string, text: string): Promise<void> {
   ) {
     try {
       await navigator.share({ files: [file] })
-      return
+      return true
     } catch (error) {
       // Cancelled by the user
-      if ((error as Error).name === 'AbortError') return
+      if ((error as Error).name === 'AbortError') return false
     }
   }
   const url = URL.createObjectURL(file)
@@ -22,4 +22,5 @@ export async function saveFile(name: string, text: string): Promise<void> {
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return true
 }

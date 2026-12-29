@@ -1,23 +1,39 @@
-import { Link } from 'react-router'
 import { nowIso } from '../../domain/ids.ts'
 import {
   experienceLabels,
   goalLabels,
   type UserProfile,
 } from '../../domain/schemas/profile.ts'
+import { BrandFooter } from '../../ui/BrandFooter.tsx'
 import { Button } from '../../ui/Button.tsx'
-import { Card } from '../../ui/Card.tsx'
+import { Chips } from '../../ui/Chips.tsx'
+import { Pill } from '../../ui/Pill.tsx'
 import { Screen } from '../../ui/Screen.tsx'
-import { buttonClass } from '../../ui/styles.ts'
+import { setTheme, themeLabels, useTheme, type ThemeChoice } from '../../ui/theme.ts'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
+import { gymName } from '../equipment/useGyms.ts'
 import { ImportBackupButton } from './ImportBackupButton.tsx'
 import { saveFile } from './saveFile.ts'
+import { SettingsGroup, SettingsLink } from './SettingsGroup.tsx'
 import { useOfflineStatus, type OfflineStatus } from './useOfflineStatus.ts'
 
 const offlineText: Record<OfflineStatus, string> = {
-  preparing: 'Not ready yet. Stay online for a moment.',
-  ready: 'Ready. The app opens without a connection.',
-  unsupported: 'Unavailable here. Offline use needs HTTPS or localhost.',
+  preparing: 'Stay online for a moment.',
+  ready: 'The app opens without a connection.',
+  unsupported: 'Offline use needs HTTPS or localhost.',
+}
+
+const offlineBadge: Record<OfflineStatus, string> = {
+  preparing: 'Getting ready',
+  ready: 'Offline ready',
+  unsupported: 'Online only',
+}
+
+const themeMessages: Record<ThemeChoice, string> = {
+  dark: 'Dark theme',
+  light: 'Light theme',
+  system: 'Following your device',
 }
 
 function profileSummary(profile: UserProfile) {
@@ -31,55 +47,87 @@ function profileSummary(profile: UserProfile) {
 export function SettingsScreen() {
   const { store, data } = useAppData()
   const offlineStatus = useOfflineStatus()
+  const theme = useTheme()
+  const toast = useToast()
   const equipmentProfile = data.equipmentProfiles.find(
     (p) => p.id === data.settings.activeEquipmentProfileId,
-  )
+  )!
 
   const exportData = async () => {
     const now = nowIso()
     const backup = await store.exportBackup(now)
-    await saveFile(
+    const saved = await saveFile(
       `home-gym-backup-${now.slice(0, 10)}.json`,
       JSON.stringify(backup, null, 2),
     )
+    if (saved) toast('Backup exported')
   }
 
   return (
     <Screen title="Settings">
-      <Card title="Profile">
-        <p className="mb-3">{data.profile && profileSummary(data.profile)}</p>
-        <Link to="/settings/profile" className={buttonClass.secondary}>
-          Edit profile
-        </Link>
-      </Card>
-      <Card title="Equipment">
-        <p className="mb-3">Active: {equipmentProfile?.name}</p>
-        <Link to="/settings/equipment" className={buttonClass.secondary}>
-          Manage equipment
-        </Link>
-      </Card>
-      <Card title="AI assistant">
-        <p className="mb-3">
-          Copy a prompt into any assistant, then review its suggestions before anything
-          changes.
-        </p>
-        <Link to="/settings/assistant" className={buttonClass.secondary}>
-          Open assistant
-        </Link>
-      </Card>
-      <Card title="Backup">
-        <p className="mb-3">
-          Data, including workout history, stays on this device. Export it to keep a copy
-          or move to another device.
-        </p>
-        <div className="flex flex-col items-start gap-2">
-          <Button onClick={() => void exportData()}>Export backup</Button>
-          <ImportBackupButton store={store} label="Import backup" />
+      <SettingsGroup title="Training">
+        <SettingsLink
+          to="/settings/profile"
+          label="Profile"
+          detail={data.profile ? profileSummary(data.profile) : ''}
+        />
+        <SettingsLink
+          to="/settings/equipment"
+          label="Equipment"
+          detail={`Active: ${gymName(equipmentProfile)}`}
+        />
+        <SettingsLink
+          to="/settings/assistant"
+          label="AI assistant"
+          detail="Review suggestions before anything changes"
+        />
+      </SettingsGroup>
+
+      <SettingsGroup title="Appearance">
+        <div className="px-4 py-3">
+          <Chips
+            label="Theme"
+            options={(Object.keys(themeLabels) as ThemeChoice[]).map((value) => ({
+              value,
+              label: themeLabels[value],
+            }))}
+            value={theme}
+            onChange={(choice) => {
+              setTheme(choice)
+              toast(themeMessages[choice])
+            }}
+          />
         </div>
-      </Card>
-      <Card title="Offline">
-        <p role="status">{offlineText[offlineStatus]}</p>
-      </Card>
+      </SettingsGroup>
+
+      <SettingsGroup title="Data">
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <p className="text-muted text-sm">
+            Data, including workout history, stays on this device. Export it to keep a
+            copy or move to another device.
+          </p>
+          <div className="flex flex-wrap items-start gap-2">
+            <Button onClick={() => void exportData()}>Export backup</Button>
+            <ImportBackupButton store={store} label="Import backup" />
+          </div>
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup title="About">
+        <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-2">
+          <span className="min-w-0">
+            <span className="block font-semibold">Offline use</span>
+            <span role="status" className="text-muted block text-sm">
+              {offlineText[offlineStatus]}
+            </span>
+          </span>
+          <Pill tone={offlineStatus === 'ready' ? 'accent' : 'plain'}>
+            {offlineBadge[offlineStatus]}
+          </Pill>
+        </div>
+      </SettingsGroup>
+
+      <BrandFooter className="pb-2 text-center" />
     </Screen>
   )
 }

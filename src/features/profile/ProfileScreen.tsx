@@ -4,6 +4,7 @@ import { nowIso } from '../../domain/ids.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import {
   BodyFields,
@@ -32,10 +33,13 @@ export function ProfileScreen() {
   )
   const [error, setError] = useState<string>()
 
+  const toast = useToast()
+
   const save = async () => {
     const result = profileFromForm(form, data.profile, nowIso())
     if (!result.ok) return setError(result.error)
     await store.profile.save(result.profile)
+    toast('Profile saved')
     void navigate('/settings')
   }
 
@@ -52,7 +56,7 @@ export function ProfileScreen() {
         </Card>
       ))}
       {error && (
-        <p role="alert" className="whitespace-pre-line text-red-400">
+        <p role="alert" className="text-danger whitespace-pre-line">
           {error}
         </p>
       )}

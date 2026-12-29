@@ -19,6 +19,7 @@ import {
 import { exerciseSchema, type Exercise } from '../domain/schemas/exercise.ts'
 import { planSchema, type Plan } from '../domain/schemas/plan.ts'
 import { userProfileSchema, type UserProfile } from '../domain/schemas/profile.ts'
+import type { WorkoutHistory } from '../domain/stats.ts'
 import {
   loggedSetSchema,
   workoutSessionSchema,
@@ -164,6 +165,13 @@ export async function openStore(name?: string): Promise<Store> {
     return { session, sets: await setsOf(session.id), previous }
   }
 
+  const readHistory = async (): Promise<WorkoutHistory> => {
+    const sessions = await db.sessions.where('status').equals('completed').toArray()
+    sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    const ids = sessions.map((session) => session.id)
+    return { sessions, sets: await db.sets.where('sessionId').anyOf(ids).count() }
+  }
+
   /**
    * Moves each record from `from` to `to`. Refuses if a record has been changed since,
    * so nothing newer is silently overwritten.
@@ -292,7 +300,12 @@ export async function openStore(name?: string): Promise<Store> {
       const subscription = liveQuery(async () => {
         const data = await readData()
         const change = await db.lastChange.get('last')
-        return { ...data, lastChange: change ?? null, workout: await readWorkout() }
+        return {
+          ...data,
+          lastChange: change ?? null,
+          workout: await readWorkout(),
+          history: await readHistory(),
+        }
       }).subscribe({ next: listener, error: onError })
       return () => subscription.unsubscribe()
     },
