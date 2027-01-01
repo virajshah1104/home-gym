@@ -188,7 +188,7 @@ export function DietFields({ form, update }: Props) {
   return (
     <>
       <Chips
-        label="Diet (optional, for nutrition later)"
+        label="Diet (used for your meal plan)"
         options={options(dietPatternLabels)}
         value={form.dietPattern}
         onChange={(dietPattern) => update({ dietPattern })}

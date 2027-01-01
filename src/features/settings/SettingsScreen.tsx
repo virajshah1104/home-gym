@@ -17,6 +17,7 @@ import { ImportBackupButton } from './ImportBackupButton.tsx'
 import { saveFile } from './saveFile.ts'
 import { SettingsGroup, SettingsLink } from './SettingsGroup.tsx'
 import { useOfflineStatus, type OfflineStatus } from './useOfflineStatus.ts'
+import { WorkoutSettings } from './WorkoutSettings.tsx'
 
 const offlineText: Record<OfflineStatus, string> = {
   preparing: 'Stay online for a moment.',
@@ -83,6 +84,8 @@ export function SettingsScreen() {
         />
       </SettingsGroup>
 
+      <WorkoutSettings />
+
       <SettingsGroup title="Appearance">
         <div className="px-4 py-3">
           <Chips
@@ -103,12 +106,12 @@ export function SettingsScreen() {
       <SettingsGroup title="Data">
         <div className="flex flex-col gap-3 px-4 py-3">
           <p className="text-muted text-sm">
-            Data, including workout history, stays on this device. Export it to keep a
-            copy or move to another device.
+            Data, including workouts, weigh-ins and meals, stays on this device. Export it
+            to keep a copy or move to another device.
           </p>
           <div className="flex flex-wrap items-start gap-2">
             <Button onClick={() => void exportData()}>Export backup</Button>
-            <ImportBackupButton store={store} label="Import backup" />
+            <ImportBackupButton store={store} label="Import backup" hasData />
           </div>
         </div>
       </SettingsGroup>

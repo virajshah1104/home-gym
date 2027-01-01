@@ -166,7 +166,11 @@ export function OnboardingScreen() {
             </>
           )}
           {step === 0 && (
-            <ImportBackupButton store={store} label="Restore from a backup" />
+            <ImportBackupButton
+              store={store}
+              label="Restore from a backup"
+              hasData={false}
+            />
           )}
           {error && (
             <p role="alert" className="text-danger whitespace-pre-line">

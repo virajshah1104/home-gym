@@ -1,14 +1,13 @@
 import { useState } from 'react'
-import type { WorkoutSummary } from '../../domain/workout.ts'
 import { Card } from '../../ui/Card.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { useAppData } from '../app/appData.ts'
 import { ActiveWorkoutView } from './ActiveWorkoutView.tsx'
-import { SummaryView } from './SummaryView.tsx'
+import { SummaryView, type FinishedWorkout } from './SummaryView.tsx'
 
 export function WorkoutScreen() {
   const { data } = useAppData()
-  const [finished, setFinished] = useState<WorkoutSummary>()
+  const [finished, setFinished] = useState<FinishedWorkout>()
 
   if (finished) return <SummaryView summary={finished} />
   if (!data.workout) {

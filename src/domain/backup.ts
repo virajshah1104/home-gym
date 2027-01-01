@@ -13,7 +13,7 @@ function hasDuplicates(records: { id: string }[]): boolean {
 }
 
 /** Checks the links between records, which the schema alone can't. */
-function referenceErrors(data: BackupData): string[] {
+export function referenceErrors(data: BackupData): string[] {
   const errors: string[] = []
   const profileIds = new Set(data.equipmentProfiles.map((profile) => profile.id))
 
@@ -24,6 +24,9 @@ function referenceErrors(data: BackupData): string[] {
     plans: data.plans,
     sessions: data.sessions,
     sets: data.sets,
+    bodyWeights: data.bodyWeights,
+    mealPlans: data.mealPlans,
+    foodLogs: data.foodLogs,
   })) {
     if (hasDuplicates(records)) errors.push(`${name} contains duplicate IDs`)
   }

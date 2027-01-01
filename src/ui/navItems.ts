@@ -11,6 +11,11 @@ export const navItems = [
     icon: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4',
   },
   {
+    path: '/food',
+    label: 'Food',
+    icon: 'M3.5 12h17a8.5 8.5 0 0 1-17 0zM8 21h8M9 3c-1 2 1 3 0 5M14 3c-1 2 1 3 0 5',
+  },
+  {
     path: '/progress',
     label: 'Progress',
     icon: 'M4 20h16M7 16v-5M12 16V6M17 16V9',

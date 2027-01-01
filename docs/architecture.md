@@ -3,18 +3,19 @@
 Static and local-first: React, TypeScript, Vite, Tailwind CSS, Zod, Dexie (IndexedDB)
 and Workbox, with no server of our own.
 
-Built so far (Phases 0 to 3): the app shell and offline support, onboarding, equipment
-profiles, the exercise library, the plan engine, workout logging with timers, form
-guidance, JSON backup and copy/paste AI mode. Charts and API key mode are not built yet.
+Built so far: the app shell and offline support, onboarding, equipment profiles, the
+exercise library, the plan engine, workout logging with timers, form guidance, progress
+charts and records, nutrition and meal planning, backup with merging, copy/paste AI mode
+and a desktop music player. API key mode and sync are not built.
 
 ## Folders
 
 | Folder          | Holds                                           | May not import              |
 | --------------- | ----------------------------------------------- | --------------------------- |
 | `src/domain/`   | Plan engine, progression, PRs, schemas. Pure TS | React, Dexie, other folders |
-| `src/data/`     | Exercises, equipment presets, program templates |                             |
+| `src/data/`     | Exercises, equipment presets, templates, meals  |                             |
 | `src/storage/`  | Database, repositories, seeding, backup         |                             |
-| `src/features/` | Screens: today, plan, workout, progress, etc.   |                             |
+| `src/features/` | Screens: today, plan, workout, food, etc.       |                             |
 | `src/ai/`       | Proposal schema, prompt, proposal review        | Dexie, `storage`            |
 | `src/ui/`       | Reusable components and the app shell           |                             |
 | `src/testing/`  | Test fixtures built from the seed data          |                             |
@@ -53,6 +54,47 @@ ESLint enforces the "may not import" column (tests may combine layers).
 - The app never offers an update on the workout screen.
 - Volume is weight × reps (doubled for one side at a time), counting one dumbbell. Band
   sets are left out, since a band's rating isn't the weight moved.
+- The progression nudge (`progression.ts`) reads the last workout of that exercise. It is
+  only text and never changes the steppers. At the heaviest dumbbell it suggests slower
+  reps before anything else.
+- The rest chime is a Web Audio tone, off by default. A tap unlocks the audio on iOS,
+  and it only plays if the app is open when the timer ends.
+
+## Progress
+
+- Records compare each workout with earlier ones only: heaviest weight, most reps at a
+  weight or heavier, best Epley 1RM estimate (sets of up to 15 reps) and longest hold.
+  The first time sets the baseline. Bands only count reps at the same band.
+- Nothing is stored for records or charts; they are worked out from logged sets.
+- Charts are small components in `src/ui/Charts.tsx`, with no charting library.
+- Body weight has one entry a day, used for nutrition targets when present.
+
+## Nutrition
+
+- Targets use Mifflin-St Jeor, an activity factor from training days, a small surplus or
+  deficit for the goal and 1.6 to 1.8 g protein per kg. The user can override them.
+- Meals (`src/data/meals.ts`) are ingredient amounts; `foods.ts` holds approximate values
+  per 100 g or piece. Meal totals and the grocery list both come from these.
+- All meals are vegetarian. The profile's diet pattern decides eggs and dairy, so the
+  **Include eggs** toggle edits the profile.
+- One meal plan per week, keyed by its Monday. A diet change doesn't rewrite a plan until
+  the user asks. Food logs copy the macros, so later changes don't rewrite history.
+
+## Backup and merging
+
+- Version 3 files hold everything, including workouts, weigh-ins, meals and targets.
+  Versions 1 and 2 still import.
+- **Merge** adds records by ID and takes the newer `updatedAt`. Records every device
+  creates by itself (preset equipment, settings, plans) prefer an edited copy over an
+  untouched one. A workout and its sets move together. The A/B/C position follows the
+  device that trained last. Nothing is deleted, so deletions don't carry over.
+
+## Music
+
+- Only YouTube and YouTube Music links, turned into an embed URL built from checked IDs.
+  The link is a device setting. The player is shown on large screens while online, loads
+  nothing until opened and stays mounted between screens. Closing it stops playback,
+  since YouTube requires the player to be visible.
 
 ## Plans
 
@@ -63,9 +105,10 @@ ESLint enforces the "may not import" column (tests may combine layers).
   slot lists preferred exercises and fallback movements (for example a row when no
   vertical pull is possible).
 - Unreviewed (AI) exercises are used only if the user approves them into a slot.
-- The beginner template lowers each rep over 3 seconds. Progression suggestions are not
-  built yet. When they are, and the heaviest dumbbells get easy, they should slow reps
-  further before asking for heavier weights.
+- The beginner template lowers each rep over 3 seconds. When the heaviest dumbbells get
+  easy, slow reps further before asking for heavier weights.
+- Exercises the user adds are marked reviewed, can be edited, and can be deleted only if
+  no plan or workout uses them.
 - Each equipment profile keeps its own plan. When an equipment change would alter it,
   the user sees the differences and chooses whether to update. Approved choices are
   pinned and survive regeneration.
@@ -91,9 +134,9 @@ ESLint enforces the "may not import" column (tests may combine layers).
 - Colors are CSS variables in `src/index.css`. Dark is the default; `[data-theme='light']`
   overrides them with deeper greens so text stays readable. Use the variables (such as
   `text-fg` or `text-danger`), never fixed colors.
-- The theme choice is a device setting in `localStorage`, not part of your data or
-  backups. A script in `index.html` applies it before the first paint. In the light theme
-  a dark strip sits behind the iOS status bar, whose clock is white.
+- The theme, chime and music link are device settings in `localStorage`, not part of your
+  data or backups. A script in `index.html` applies the theme before the first paint. In
+  the light theme a dark strip sits behind the iOS status bar, whose clock is white.
 - Toasts (`useToast`) confirm actions at the top of the screen and ignore taps, so they
   never cover the workout controls.
 - The footer and Settings show the version and commit, which tells you which build a

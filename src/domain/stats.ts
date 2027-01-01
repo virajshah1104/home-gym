@@ -1,11 +1,11 @@
 import { muscleGroups, type Exercise } from './schemas/exercise.ts'
 import type { Prescription } from './schemas/plan.ts'
-import type { WorkoutSession } from './schemas/workout.ts'
+import type { LoggedSet, WorkoutSession } from './schemas/workout.ts'
 
-/** Completed workouts, newest first, and how many sets they hold. */
+/** Completed workouts, newest first, and the sets logged in them. */
 export interface WorkoutHistory {
   sessions: WorkoutSession[]
-  sets: number
+  sets: LoggedSet[]
 }
 
 interface PlannedSlot {

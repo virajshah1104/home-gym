@@ -15,6 +15,7 @@ import { useAppData } from '../app/appData.ts'
 import { DaySummary } from '../plan/DaySummary.tsx'
 import { SlotList } from '../plan/SlotList.tsx'
 import { usePlan } from '../plan/usePlan.ts'
+import { TodayMeals } from '../food/TodayMeals.tsx'
 import { TodayHero } from './TodayHero.tsx'
 
 const message = (reason: unknown) =>
@@ -48,6 +49,7 @@ export function TodayScreen() {
       <Screen title="Today">
         <TodayHero />
         <InProgress workout={data.workout} />
+        <TodayMeals />
       </Screen>
     )
   }
@@ -109,6 +111,7 @@ export function TodayScreen() {
           </Link>
         </Card>
       )}
+      <TodayMeals />
     </Screen>
   )
 }

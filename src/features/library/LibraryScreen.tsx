@@ -9,16 +9,21 @@ import {
   type Muscle,
 } from '../../domain/schemas/exercise.ts'
 import { keysOf } from '../../domain/schemas/keys.ts'
+import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Checkbox, Field } from '../../ui/Field.tsx'
 import { Icon } from '../../ui/Icon.tsx'
 import { Pill } from '../../ui/Pill.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { Sheet } from '../../ui/Sheet.tsx'
 import { inputClass } from '../../ui/styles.ts'
+import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { demoFor } from '../guide/content.ts'
 import { gymName } from '../equipment/useGyms.ts'
 import { GuideSheet } from '../guide/GuideSheet.tsx'
+import { CustomExerciseForm } from './CustomExerciseForm.tsx'
+import { isExerciseInUse } from './exerciseForm.ts'
 
 const muscleList = (muscles: Muscle[]) =>
   muscles.map((muscle) => muscleLabels[muscle]).join(', ')
@@ -52,6 +57,7 @@ function ExerciseRow({
               </span>
             )}
             {!exercise.reviewed && <span className="text-warn">Unreviewed</span>}
+            {exercise.source === 'custom' && <span className="text-accent">Yours</span>}
             {demoFor(exercise) && <span className="text-accent">Animated</span>}
           </span>
         </span>
@@ -62,12 +68,31 @@ function ExerciseRow({
 }
 
 export function LibraryScreen() {
-  const { data } = useAppData()
+  const { store, data } = useAppData()
+  const toast = useToast()
   const [query, setQuery] = useState('')
   const [group, setGroup] = useState('')
   const [slot, setSlot] = useState('')
   const [onlyAvailable, setOnlyAvailable] = useState(false)
   const [openId, setOpenId] = useState<string>()
+  // 'new' or the ID of your exercise being edited
+  const [editing, setEditing] = useState<string>()
+
+  const open = data.exercises.find((e) => e.id === openId)
+  const edited = data.exercises.find((e) => e.id === editing)
+
+  const remove = async (exercise: Exercise) => {
+    if (isExerciseInUse(exercise.id, data)) {
+      window.alert(
+        `${exercise.name} is in your plan or workout history, so it can’t be deleted. Swap it out of your plan first if it has no history.`,
+      )
+      return
+    }
+    if (!window.confirm(`Delete ${exercise.name}?`)) return
+    setOpenId(undefined)
+    await store.exercises.remove(exercise.id)
+    toast('Exercise deleted')
+  }
 
   const profile = data.equipmentProfiles.find(
     (p) => p.id === data.settings.activeEquipmentProfileId,
@@ -100,6 +125,10 @@ export function LibraryScreen() {
         <Pill>{data.exercises.length - animated} guide only</Pill>
         <Pill>{available} with your gear</Pill>
       </p>
+      <Button onClick={() => setEditing('new')}>
+        <Icon name="plus" />
+        Add your own exercise
+      </Button>
       <input
         type="search"
         aria-label="Search exercises"
@@ -161,9 +190,35 @@ export function LibraryScreen() {
         </ul>
       )}
       <GuideSheet
-        exercise={data.exercises.find((e) => e.id === openId)}
+        exercise={open}
         onClose={() => setOpenId(undefined)}
+        actions={
+          open?.source === 'custom' && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setOpenId(undefined)
+                  setEditing(open.id)
+                }}
+              >
+                Edit
+              </Button>
+              <Button variant="danger" onClick={() => void remove(open)}>
+                Delete
+              </Button>
+            </div>
+          )
+        }
       />
+      <Sheet
+        title={editing === 'new' ? 'New exercise' : 'Edit exercise'}
+        open={editing !== undefined}
+        onClose={() => setEditing(undefined)}
+      >
+        {editing !== undefined && (
+          <CustomExerciseForm exercise={edited} onSaved={() => setEditing(undefined)} />
+        )}
+      </Sheet>
     </Screen>
   )
 }

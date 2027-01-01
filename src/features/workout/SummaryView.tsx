@@ -2,10 +2,16 @@ import { Link } from 'react-router'
 import { dayAt } from '../../domain/planEngine.ts'
 import { formatClock } from '../../domain/timers.ts'
 import type { WorkoutSummary } from '../../domain/workout.ts'
+import { Icon } from '../../ui/Icon.tsx'
 import { buttonClass } from '../../ui/styles.ts'
 import { useAppData } from '../app/appData.ts'
 
-export function SummaryView({ summary }: { summary: WorkoutSummary }) {
+export type FinishedWorkout = WorkoutSummary & {
+  /** New personal records, already worded. */
+  records: { name: string; text: string }[]
+}
+
+export function SummaryView({ summary }: { summary: FinishedWorkout }) {
   const { data } = useAppData()
   const plan = data.plans.find((p) => p.id === data.settings.activeEquipmentProfileId)
   const next = plan && dayAt(plan, data.settings.nextDayIndex)
@@ -28,6 +34,27 @@ export function SummaryView({ summary }: { summary: WorkoutSummary }) {
             {summary.dayName}
           </p>
           <h1 className="text-4xl font-extrabold">Workout done</h1>
+          {summary.records.length > 0 && (
+            <section
+              aria-label="New records"
+              className="border-accent rounded-2xl border p-4"
+            >
+              <h2 className="text-accent flex items-center justify-center gap-2 text-lg font-bold">
+                <Icon name="trophy" />
+                {summary.records.length === 1
+                  ? 'New personal record'
+                  : `${summary.records.length} new personal records`}
+              </h2>
+              <ul className="mt-2 space-y-2">
+                {summary.records.map((record) => (
+                  <li key={record.name + record.text}>
+                    <span className="block font-semibold">{record.name}</span>
+                    <span className="text-muted block text-sm">{record.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <dl className="grid gap-2">
             {stats.map(([label, value]) => (
               <div key={label} className="bg-surface rounded-2xl p-4">

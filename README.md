@@ -3,10 +3,11 @@
 A local-first workout companion that installs as a PWA on phones and desktops and works
 offline. No server, no accounts, no third-party fitness APIs.
 
-**Status:** version 0.3. Onboarding, equipment profiles, exercise library, rotating A/B/C
-plan, workout logging with timers, form guidance, JSON backup, copy/paste AI mode and
-light and dark themes work. Animated drawings cover the twelve exercises in the Home
-plan. Progress charts come next.
+**Status:** version 0.4. Onboarding, equipment profiles, exercise library with your own
+exercises, rotating A/B/C plan, workout logging with timers, form guidance, progress
+charts and records, body weight, vegetarian Indian meal planning with a grocery list,
+backup with merging, copy/paste AI mode and light and dark themes work. Animated
+drawings cover the twelve exercises in the Home plan.
 
 ## Setup
 
@@ -39,7 +40,16 @@ npm run dev
   around, finishes or discards. Tap a logged set to remove it. You can leave or close the
   app at any point and resume from Today.
 - **How to do an exercise:** tap the drawing or **How to** during a workout, or any
-  exercise in Library, for setup, steps, common mistakes and muscles worked.
+  exercise in Library, for setup, steps, common mistakes and muscles worked. Add your
+  own with **Add your own exercise**.
+- **Progress:** weekly volume, per-exercise trends, workout history, personal records and
+  a body weight log.
+- **Food:** daily calorie and macro targets, a week of vegetarian Indian meals (swap,
+  resize, mark as eaten) and a grocery list. Targets and the eggs setting are under
+  **Targets**. Values are estimates, not medical or dietetic advice.
+- **Sound:** Settings > Workout turns on a chime when rest ends (off by default).
+- **Music (computer):** paste a YouTube or YouTube Music playlist link in Settings, then
+  use the **Music** button. It needs a connection.
 - **Theme:** Settings > Appearance. Dark, Light or System.
 - **AI assistant:** Settings > Open assistant. Copy the prompt into any AI, paste the
   JSON reply back, then approve or reject it. The last applied change can be undone.
@@ -71,8 +81,10 @@ layout but will not work offline, so deploy first.
 4. Turn on airplane mode, close the app, and open it again.
 
 Data stays on each device. To move it between phone and desktop, use Settings >
-**Export backup** on one and **Import backup** on the other. Importing replaces the data
-on that device; merging comes in Phase 5.
+**Export backup** on one and **Import backup** on the other. **Merge** adds what is new
+and keeps the newer copy of anything edited (deletions don't carry over). **Replace
+everything** overwrites that device. Do this now and then even with one device, since
+browsers can clear site data.
 
 ## Deploy to GitHub Pages
 
@@ -93,3 +105,7 @@ pixels; re-export them if the SVG changes.
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md), which includes the AI assistant design.
+
+## License
+
+[MIT](LICENSE)

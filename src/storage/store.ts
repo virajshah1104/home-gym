@@ -1,7 +1,9 @@
 import { liveQuery, type Table } from 'dexie'
 import type { z } from 'zod'
 import { beginnerAbc } from '../data/planTemplates.ts'
+import { referenceErrors } from '../domain/backup.ts'
 import type { ChangeSet, StoredData, Write } from '../domain/changes.ts'
+import { mergeData, type MergeReport } from '../domain/merge.ts'
 import {
   appSettingsSchema,
   backupDataSchema,
@@ -10,6 +12,15 @@ import {
   type Backup,
   type BackupData,
 } from '../domain/schemas/backup.ts'
+import { bodyWeightSchema, type BodyWeight } from '../domain/schemas/body.ts'
+import {
+  foodLogSchema,
+  mealPlanSchema,
+  nutritionSettingsSchema,
+  type FoodLog,
+  type MealPlan,
+  type NutritionSettings,
+} from '../domain/schemas/nutrition.ts'
 import {
   equipmentItemSchema,
   equipmentProfileSchema,
@@ -55,6 +66,10 @@ export interface Store {
   plans: Repository<Plan>
   sessions: Repository<WorkoutSession>
   sets: Repository<LoggedSet>
+  bodyWeights: Repository<BodyWeight>
+  mealPlans: Repository<MealPlan>
+  foodLogs: Repository<FoodLog>
+  nutrition: Repository<NutritionSettings>
   /** Refuses while another workout is in progress. */
   startWorkout(session: WorkoutSession): Promise<void>
   /** Reads and writes in one step, so quick taps never overwrite each other. */
@@ -73,6 +88,8 @@ export interface Store {
   exportBackup(now: string): Promise<Backup>
   /** Replaces everything with already validated data. */
   restore(data: BackupData): Promise<void>
+  /** Adds and updates from already validated data, keeping what is only here. */
+  merge(data: BackupData): Promise<MergeReport>
   /** Calls `listener` now and after every write. Returns a function that stops. */
   watch(
     listener: (data: StoredData) => void,
@@ -109,7 +126,9 @@ export async function openStore(name?: string): Promise<Store> {
     db.plans,
   ]
   const historyTables = [db.sessions, db.sets]
-  const allTables = [...dataTables, ...historyTables, db.lastChange]
+  const logTables = [db.bodyWeights, db.mealPlans, db.foodLogs, db.nutrition]
+  const backupTables = [...dataTables, ...historyTables, ...logTables]
+  const allTables = [...backupTables, db.lastChange]
 
   const tables = {
     equipment: repository(db.equipment, equipmentItemSchema),
@@ -128,6 +147,37 @@ export async function openStore(name?: string): Promise<Store> {
       exercises: await db.exercises.toArray(),
       plans: await db.plans.toArray(),
     }
+  }
+
+  const readLogs = async () => ({
+    bodyWeights: await db.bodyWeights.orderBy('date').toArray(),
+    mealPlans: await db.mealPlans.toArray(),
+    foodLogs: await db.foodLogs.toArray(),
+    nutrition: (await db.nutrition.get('nutrition')) ?? null,
+  })
+
+  const readBackupData = async (): Promise<BackupData> => ({
+    ...(await readData()),
+    sessions: await db.sessions.toArray(),
+    sets: await db.sets.toArray(),
+    ...(await readLogs()),
+  })
+
+  /** Clears every table and writes `data`. Must run inside a transaction. */
+  const replaceAll = async (data: BackupData) => {
+    await Promise.all(allTables.map((table) => table.clear()))
+    if (data.profile) await db.profile.put(data.profile)
+    await db.settings.put(data.settings)
+    await db.equipmentProfiles.bulkPut(data.equipmentProfiles)
+    await db.equipment.bulkPut(data.equipment)
+    await db.exercises.bulkPut(data.exercises)
+    await db.plans.bulkPut(data.plans)
+    await db.sessions.bulkPut(data.sessions)
+    await db.sets.bulkPut(data.sets)
+    await db.bodyWeights.bulkPut(data.bodyWeights)
+    await db.mealPlans.bulkPut(data.mealPlans)
+    await db.foodLogs.bulkPut(data.foodLogs)
+    if (data.nutrition) await db.nutrition.put(data.nutrition)
   }
 
   const requireSession = async (id: string) => {
@@ -169,7 +219,7 @@ export async function openStore(name?: string): Promise<Store> {
     const sessions = await db.sessions.where('status').equals('completed').toArray()
     sessions.sort((a, b) => b.startedAt.localeCompare(a.startedAt))
     const ids = sessions.map((session) => session.id)
-    return { sessions, sets: await db.sets.where('sessionId').anyOf(ids).count() }
+    return { sessions, sets: await db.sets.where('sessionId').anyOf(ids).toArray() }
   }
 
   /**
@@ -202,6 +252,10 @@ export async function openStore(name?: string): Promise<Store> {
     ...tables,
     sessions: repository(db.sessions, workoutSessionSchema),
     sets: repository(db.sets, loggedSetSchema),
+    bodyWeights: repository(db.bodyWeights, bodyWeightSchema),
+    mealPlans: repository(db.mealPlans, mealPlanSchema),
+    foodLogs: repository(db.foodLogs, foodLogSchema),
+    nutrition: repository(db.nutrition, nutritionSettingsSchema),
 
     startWorkout: (session) =>
       db.transaction('rw', db.sessions, async () => {
@@ -271,29 +325,29 @@ export async function openStore(name?: string): Promise<Store> {
 
     exportBackup: async (now) => ({
       format: 'home-gym-backup',
-      version: 2,
+      version: 3,
       exportedAt: now,
-      data: await db.transaction('r', [...dataTables, ...historyTables], async () => ({
-        ...(await readData()),
-        sessions: await db.sessions.toArray(),
-        sets: await db.sets.toArray(),
-      })),
+      data: await db.transaction('r', backupTables, readBackupData),
     }),
 
     restore: async (data) => {
       const valid = backupDataSchema.parse(data)
-      await db.transaction('rw', allTables, async () => {
-        await Promise.all(allTables.map((table) => table.clear()))
-        if (valid.profile) await db.profile.put(valid.profile)
-        await db.settings.put(valid.settings)
-        await db.equipmentProfiles.bulkPut(valid.equipmentProfiles)
-        await db.equipment.bulkPut(valid.equipment)
-        await db.exercises.bulkPut(valid.exercises)
-        await db.plans.bulkPut(valid.plans)
-        await db.sessions.bulkPut(valid.sessions)
-        await db.sets.bulkPut(valid.sets)
+      await db.transaction('rw', allTables, () => replaceAll(valid))
+      await seedDatabase(db, new Date().toISOString())
+    },
+
+    merge: async (data) => {
+      const valid = backupDataSchema.parse(data)
+      const report = await db.transaction('rw', allTables, async () => {
+        const result = mergeData(await readBackupData(), valid)
+        const merged = backupDataSchema.parse(result.data)
+        const errors = referenceErrors(merged)
+        if (errors.length) throw new Error(`Couldn’t merge: ${errors.join(', ')}`)
+        await replaceAll(merged)
+        return result.report
       })
       await seedDatabase(db, new Date().toISOString())
+      return report
     },
 
     watch: (listener, onError) => {
@@ -305,6 +359,7 @@ export async function openStore(name?: string): Promise<Store> {
           lastChange: change ?? null,
           workout: await readWorkout(),
           history: await readHistory(),
+          ...(await readLogs()),
         }
       }).subscribe({ next: listener, error: onError })
       return () => subscription.unsubscribe()

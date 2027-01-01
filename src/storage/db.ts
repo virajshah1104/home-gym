@@ -1,8 +1,10 @@
 import Dexie, { type Table } from 'dexie'
 import type { ChangeSet } from '../domain/changes.ts'
 import type { AppSettings } from '../domain/schemas/backup.ts'
+import type { BodyWeight } from '../domain/schemas/body.ts'
 import type { EquipmentItem, EquipmentProfile } from '../domain/schemas/equipment.ts'
 import type { Exercise } from '../domain/schemas/exercise.ts'
+import type { FoodLog, MealPlan, NutritionSettings } from '../domain/schemas/nutrition.ts'
 import type { Plan } from '../domain/schemas/plan.ts'
 import type { UserProfile } from '../domain/schemas/profile.ts'
 import type { LoggedSet, WorkoutSession } from '../domain/schemas/workout.ts'
@@ -17,6 +19,10 @@ export class HomeGymDb extends Dexie {
   lastChange!: Table<ChangeSet & { id: 'last' }, string>
   sessions!: Table<WorkoutSession, string>
   sets!: Table<LoggedSet, string>
+  bodyWeights!: Table<BodyWeight, string>
+  mealPlans!: Table<MealPlan, string>
+  foodLogs!: Table<FoodLog, string>
+  nutrition!: Table<NutritionSettings, string>
 
   constructor(name = 'home-gym') {
     super(name)
@@ -34,6 +40,13 @@ export class HomeGymDb extends Dexie {
     this.version(2).stores({
       sessions: 'id, status',
       sets: 'id, sessionId, exerciseId',
+    })
+    // Body weight and nutrition. Only adds tables, so earlier data is untouched.
+    this.version(3).stores({
+      bodyWeights: 'id, date',
+      mealPlans: 'id',
+      foodLogs: 'id, date',
+      nutrition: 'id',
     })
   }
 }

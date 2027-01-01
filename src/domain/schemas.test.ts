@@ -33,9 +33,11 @@ describe('parseBackup', () => {
     expect(parseBackup(JSON.stringify(backup()))).toMatchObject({ ok: true })
   })
 
+  const sampleBackup = (version: number) => ({ ...backup(), version })
+
   it.each([
     ['not JSON', 'nonsense'],
-    ['an unknown version', JSON.stringify({ ...backup(), version: 3 })],
+    ['an unknown version', JSON.stringify(sampleBackup(4))],
     [
       'equipment without its profile',
       JSON.stringify({

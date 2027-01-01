@@ -339,6 +339,19 @@ export function nextEntry(
   }
 }
 
+/** Weight × reps for one dumbbell, counting both sides. */
+export function setVolume(
+  set: LoggedSet,
+  exercise: Exercise | undefined,
+  units: WeightUnit,
+): number {
+  // Band ratings are peak stretch (or help, for pull-ups), not weight lifted
+  if (set.weight === null || set.reps === null || exercise?.requires.includes('bands'))
+    return 0
+  const sides = exercise?.perSide ? 2 : 1
+  return toUnit({ value: set.weight, unit: set.unit }, units) * set.reps * sides
+}
+
 export function summarize(
   session: WorkoutSession,
   sets: LoggedSet[],
@@ -346,14 +359,10 @@ export function summarize(
   units: WeightUnit,
   now: string,
 ) {
-  const volume = sets.reduce((total, set) => {
-    const exercise = library.get(set.exerciseId)
-    // Band ratings are peak stretch (or help, for pull-ups), not weight lifted
-    if (set.weight === null || set.reps === null || exercise?.requires.includes('bands'))
-      return total
-    const sides = exercise?.perSide ? 2 : 1
-    return total + toUnit({ value: set.weight, unit: set.unit }, units) * set.reps * sides
-  }, 0)
+  const volume = sets.reduce(
+    (total, set) => total + setVolume(set, library.get(set.exerciseId), units),
+    0,
+  )
   return {
     dayName: session.dayName,
     durationSeconds: Math.round(

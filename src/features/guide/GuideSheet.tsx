@@ -22,6 +22,8 @@ interface Props {
   weight?: string
   /** The rest timer, so it stays in sight while reading. */
   rest?: string
+  /** Extra buttons at the end, such as editing your own exercise. */
+  actions?: ReactNode
 }
 
 /** Everything about doing one exercise. Open while `exercise` is set. */
@@ -51,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Guide({ exercise, lowerSeconds = 3, weight, rest }: Props) {
+function Guide({ exercise, lowerSeconds = 3, weight, rest, actions }: Props) {
   const { data } = useAppData()
   const [tab, setTab] = useState<Tab>('how')
   const [paused, setPaused] = useState(false)
@@ -176,6 +178,7 @@ function Guide({ exercise, lowerSeconds = 3, weight, rest }: Props) {
           </>
         )}
       </div>
+      {actions}
     </div>
   )
 }

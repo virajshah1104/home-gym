@@ -4,6 +4,8 @@ import { capabilitiesOf, missingFor } from '../../domain/equipment.ts'
 import { newId, nowIso } from '../../domain/ids.ts'
 import { loadFor, stepWeight } from '../../domain/load.ts'
 import { pinExercise } from '../../domain/planEngine.ts'
+import { progressionHint } from '../../domain/progression.ts'
+import { findRecords } from '../../domain/records.ts'
 import { capabilityLabels } from '../../domain/schemas/equipment.ts'
 import type { Exercise } from '../../domain/schemas/exercise.ts'
 import type { SetDraft, WorkoutSession } from '../../domain/schemas/workout.ts'
@@ -23,9 +25,9 @@ import {
   swapOptions,
   updateDraft,
   type ActiveWorkout,
-  type WorkoutSummary,
 } from '../../domain/workout.ts'
 import { Button } from '../../ui/Button.tsx'
+import { unlockAudio, useChimeAt, useChimeOn } from '../../ui/chime.ts'
 import { Icon } from '../../ui/Icon.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Stepper } from '../../ui/Stepper.tsx'
@@ -35,8 +37,10 @@ import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { DemoCard } from '../guide/DemoCard.tsx'
 import { GuideSheet } from '../guide/GuideSheet.tsx'
+import { describeRecord } from '../progress/formatRecord.ts'
 import { formatSet } from './formatSet.ts'
 import { SessionList } from './SessionList.tsx'
+import type { FinishedWorkout } from './SummaryView.tsx'
 import { SwapList } from './SwapList.tsx'
 import { useNow } from './useNow.ts'
 import { useWakeLock } from './useWakeLock.ts'
@@ -49,7 +53,7 @@ export function ActiveWorkoutView({
   onFinished,
 }: {
   workout: ActiveWorkout
-  onFinished: (summary: WorkoutSummary) => void
+  onFinished: (summary: FinishedWorkout) => void
 }) {
   const { store, data } = useAppData()
   const navigate = useNavigate()
@@ -80,6 +84,18 @@ export function ActiveWorkoutView({
   const rest = session.rest && timerState(session.rest, now)
   const hold = session.hold?.slotId === item.slotId ? timerState(session.hold, now) : null
   const { sets: plannedSets, reps, holdSeconds, lowerSeconds } = item.prescription
+  const hint =
+    exercise &&
+    progressionHint({
+      previous: lastTime,
+      prescription: item.prescription,
+      exercise,
+      load,
+      units,
+    })
+  const chime = useChimeOn()
+  useChimeAt(session.rest?.endsAt, chime)
+  useChimeAt(session.hold?.endsAt, chime)
 
   const run = async (action: () => Promise<unknown>) => {
     try {
@@ -102,6 +118,7 @@ export function ActiveWorkoutView({
   const log = ({ timeStamp }: { timeStamp: number }) => {
     if (timeStamp - lastLogged.current < DOUBLE_TAP_MS) return
     lastLogged.current = timeStamp
+    if (chime) unlockAudio()
     const at = nowIso()
     let seconds = entry.seconds
     if (session.hold?.slotId === item.slotId) {
@@ -161,7 +178,19 @@ export function ActiveWorkoutView({
       return
     setSheet(undefined)
     const at = nowIso()
-    const summary = summarize(session, sets, exerciseById, units, at)
+    const records =
+      findRecords(
+        [...data.history.sessions, session],
+        [...data.history.sets, ...sets],
+        exerciseById,
+      ).get(session.id) ?? []
+    const summary: FinishedWorkout = {
+      ...summarize(session, sets, exerciseById, units, at),
+      records: records.map((record) => ({
+        name: exerciseById.get(record.exerciseId)?.name ?? 'Removed exercise',
+        text: describeRecord(record, units),
+      })),
+    }
     void run(async () => {
       await store.finishWorkout(session.id, at)
       onFinished(summary)
@@ -323,9 +352,14 @@ export function ActiveWorkoutView({
           )}
 
           {lastTime.length > 0 && (
-            <p className="text-muted text-sm">
-              Last time: {lastTime.map((set) => formatSet(set, units)).join(', ')}
-            </p>
+            <div className="text-sm">
+              <p className="text-muted">
+                Last time: {lastTime.map((set) => formatSet(set, units)).join(', ')}
+              </p>
+              {hint && logged.length < plannedSets && (
+                <p className="text-accent">{hint}</p>
+              )}
+            </div>
           )}
 
           <NoteField

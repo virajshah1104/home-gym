@@ -159,7 +159,81 @@ it('advances the rotation when a workout is finished, not when discarded', async
   const after = await snapshot(store)
   expect(after.workout).toBeNull()
   // Discarded workouts don't count towards the stats
-  expect(after.history).toMatchObject({ sessions: [{ id: 'b' }], sets: 1 })
+  expect(after.history).toMatchObject({
+    sessions: [{ id: 'b' }],
+    sets: [{ id: 'set-1' }],
+  })
+})
+
+it('upgrades a Phase 2 database and keeps workouts', async () => {
+  const old = new Dexie('upgrade-v2')
+  old.version(1).stores({
+    profile: 'id',
+    settings: 'id',
+    equipmentProfiles: 'id',
+    equipment: 'id',
+    exercises: 'id',
+    plans: 'id',
+    lastChange: 'id',
+  })
+  old.version(2).stores({ sessions: 'id, status', sets: 'id, sessionId, exerciseId' })
+  const session = { ...workout('kept'), status: 'completed' as const, completedAt: NOW }
+  await old.table('profile').put(sampleProfile)
+  await old.table('sessions').put(session)
+  old.close()
+
+  const store = await freshStore('upgrade-v2')
+  expect(await store.sessions.list()).toEqual([session])
+  expect(await store.profile.get('user')).toEqual(sampleProfile)
+  expect(await store.bodyWeights.list()).toEqual([])
+})
+
+const weighIn = (date: string, value: number) => ({
+  id: `bw-${date}`,
+  date,
+  weight: { value, unit: 'kg' as const },
+  createdAt: NOW,
+  updatedAt: NOW,
+})
+
+it('merges a backup from another device without losing what is here', async () => {
+  const phone = await freshStore()
+  await phone.profile.save(sampleProfile)
+  await phone.startWorkout(workout('on-phone'))
+  await phone.logSet('on-phone', squatSet('set-1'))
+  await phone.finishWorkout('on-phone', NOW)
+  await phone.bodyWeights.save(weighIn('2026-03-01', 70))
+  await phone.nutrition.save({
+    id: 'nutrition',
+    targets: { calories: 2200, protein: 110, carbs: 280, fat: 65 },
+    createdAt: NOW,
+    updatedAt: NOW,
+  })
+
+  const laptop = await freshStore()
+  await laptop.profile.save(sampleProfile)
+  await laptop.startWorkout(workout('on-laptop'))
+  await laptop.logSet('on-laptop', squatSet('set-2'))
+  await laptop.bodyWeights.save(weighIn('2026-02-20', 71))
+
+  const text = JSON.stringify(await phone.exportBackup(NOW))
+  const parsed = parseBackup(text)
+  if (!parsed.ok) throw new Error(parsed.error)
+  const report = await laptop.merge(parsed.backup.data)
+
+  expect(report).toMatchObject({ workoutsAdded: 1, skippedUnfinished: false })
+  expect((await laptop.sessions.list()).map((s) => s.id).sort()).toEqual([
+    'on-laptop',
+    'on-phone',
+  ])
+  expect(await laptop.sets.list()).toHaveLength(2)
+  expect((await laptop.bodyWeights.list()).map((w) => w.date).sort()).toEqual([
+    '2026-02-20',
+    '2026-03-01',
+  ])
+  expect((await laptop.nutrition.get('nutrition'))?.targets?.calories).toBe(2200)
+  // The phone trained last, so its place in the A/B/C rotation wins
+  expect((await laptop.settings.get('app'))?.nextDayIndex).toBe(1)
 })
 
 it('upgrades a Phase 1 database without losing data', async () => {
