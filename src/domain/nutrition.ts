@@ -1,7 +1,7 @@
 import { mealSlotLabels, type MealPlan, type MealSlot } from './schemas/nutrition.ts'
 import type { Macros, PlannedMeal } from './schemas/nutrition.ts'
 import type { BodyWeight } from './schemas/body.ts'
-import type { UserProfile } from './schemas/profile.ts'
+import type { StoreKind, UserProfile } from './schemas/profile.ts'
 import { addDays } from './dates.ts'
 import { keysOf } from './schemas/keys.ts'
 import { convertWeight } from './units.ts'
@@ -9,7 +9,7 @@ import { convertWeight } from './units.ts'
 export const aisleLabels = {
   produce: 'Produce',
   protein: 'Dairy & protein',
-  pantry: 'Pantry & spices',
+  pantry: 'Dry goods',
 }
 export type Aisle = keyof typeof aisleLabels
 
@@ -22,7 +22,17 @@ export interface Food {
   carbs: number
   fat: number
   aisle: Aisle
+  /** The kind of store it is best bought at. */
+  store: StoreKind
   animal?: 'dairy' | 'egg'
+  /** A basic you likely have, so it is checked at home rather than bought. */
+  staple?: boolean
+  /** Grams in one cup, for dry goods. */
+  cup?: number
+  /** Beans to soak overnight and cook before use. */
+  soak?: boolean
+  /** Dals that can be cooked ahead without soaking. */
+  batchCook?: boolean
 }
 export type Foods = Readonly<Record<string, Food>>
 
@@ -34,7 +44,12 @@ export interface Meal {
   ingredients: Record<string, number>
   /** Pantry basics to check you have. */
   seasoning: string[]
-  prep: string
+  /** Hands-on time, not counting soaking. */
+  minutes: number
+  /** A few short steps. */
+  steps: string[]
+  /** What to start earlier, such as soaking. */
+  ahead?: string
 }
 
 export interface Diet {
@@ -334,52 +349,4 @@ export function replaceDisallowed(
         }
       : planned
   })
-}
-
-export interface GroceryItem {
-  id: string
-  name: string
-  amount: number
-  per: Food['per']
-}
-
-/** Rounded up, so you don't come home short. */
-function shoppingAmount(amount: number, per: Food['per']): number {
-  if (per === 'piece') return Math.ceil(amount)
-  const step = amount > 500 ? 50 : 10
-  return Math.ceil(amount / step - 1e-9) * step
-}
-
-/** Everything for the week, added up and grouped by aisle. */
-export function groceryList(plan: MealPlan, meals: Meal[], foods: Foods) {
-  const byId = new Map(meals.map((m) => [m.id, m]))
-  const totals = new Map<string, number>()
-  const seasoning = new Set<string>()
-  for (const planned of plan.days.flatMap((day) => day.meals)) {
-    const meal = byId.get(planned.mealId)
-    if (!meal) continue
-    for (const [id, amount] of Object.entries(meal.ingredients)) {
-      totals.set(id, (totals.get(id) ?? 0) + amount * planned.servings)
-    }
-    meal.seasoning.forEach((s) => seasoning.add(s))
-  }
-  const groups = keysOf(aisleLabels).map((aisle) => ({
-    aisle,
-    items: [...totals]
-      .filter(([id]) => foods[id]?.aisle === aisle)
-      .map(([id, amount]): GroceryItem => {
-        const { name, per } = foods[id]
-        return { id, name, per, amount: shoppingAmount(amount, per) }
-      })
-      .sort((a, b) => a.name.localeCompare(b.name)),
-  }))
-  return { groups, seasoning: [...seasoning].sort() }
-}
-
-export function formatAmount(amount: number, per: Food['per']): string {
-  if (per === 'piece') return String(Math.round(amount * 4) / 4)
-  if (amount >= 1000) {
-    return `${Math.round(amount / 10) / 100} ${per === 'g' ? 'kg' : 'L'}`
-  }
-  return `${Math.round(amount)} ${per}`
 }

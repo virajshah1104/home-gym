@@ -10,6 +10,7 @@ import { PlanScreen } from './features/plan/PlanScreen.tsx'
 import { ProfileScreen } from './features/profile/ProfileScreen.tsx'
 import { ProgressScreen } from './features/progress/ProgressScreen.tsx'
 import { SettingsScreen } from './features/settings/SettingsScreen.tsx'
+import { StoresScreen } from './features/settings/StoresScreen.tsx'
 import { TodayScreen } from './features/today/TodayScreen.tsx'
 import { WorkoutScreen } from './features/workout/WorkoutScreen.tsx'
 import { AppShell } from './ui/AppShell.tsx'
@@ -32,6 +33,7 @@ export function AppRoutes() {
           <Route path="settings" element={<SettingsScreen />} />
           <Route path="settings/profile" element={<ProfileScreen />} />
           <Route path="settings/equipment" element={<EquipmentScreen />} />
+          <Route path="settings/stores" element={<StoresScreen />} />
           <Route path="settings/assistant" element={<AssistantScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

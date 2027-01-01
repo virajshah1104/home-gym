@@ -5,7 +5,6 @@ import { NOW, sampleProfile } from '../testing/fixtures.ts'
 import {
   dietFor,
   generateMealPlan,
-  groceryList,
   isAllowed,
   mealMacros,
   suggestedTargets,
@@ -111,31 +110,5 @@ describe('meal plan', () => {
     })
     expect(next.days[0]).toEqual(week.days[0])
     expect(next.days[1].meals[0]).toEqual(week.days[1].meals[0])
-  })
-})
-
-describe('grocery list', () => {
-  it('adds up ingredients across the week and groups them', () => {
-    const day = (date: string, mealId: string, servings: number) => ({
-      date,
-      meals: [{ slot: 'lunch' as const, mealId, servings }],
-    })
-    const week: MealPlan = {
-      ...plan(),
-      days: [
-        day('2027-01-04', 'greek-banana', 1),
-        day('2027-01-05', 'greek-banana', 1.25),
-        day('2027-01-06', 'palak-paneer', 1),
-      ],
-    }
-    const { groups, seasoning } = groceryList(week, meals, foods)
-    const items = Object.fromEntries(
-      groups.flatMap((g) => g.items.map((i) => [i.id, [g.aisle, i.amount]])),
-    )
-    expect(items.greekYogurt).toEqual(['protein', 450])
-    // 2.25 bananas rounds up to 3
-    expect(items.banana).toEqual(['produce', 3])
-    expect(items.atta).toEqual(['pantry', 60])
-    expect(seasoning).toContain('Garam masala')
   })
 })

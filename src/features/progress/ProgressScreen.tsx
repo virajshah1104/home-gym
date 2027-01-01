@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Chips } from '../../ui/Chips.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { TipCard } from '../../ui/TipCard.tsx'
 import { BodyTab } from './BodyTab.tsx'
 import { HistoryTab } from './HistoryTab.tsx'
 import { OverviewTab } from './OverviewTab.tsx'
@@ -27,6 +28,7 @@ export function ProgressScreen() {
 
   return (
     <Screen title="Progress">
+      <TipCard id="progress" />
       <Chips
         segmented
         hideLabel

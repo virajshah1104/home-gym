@@ -9,7 +9,7 @@ import { Checkbox, Field } from '../../ui/Field.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
-import { macroLine } from './MacroBars.tsx'
+import { macroLine } from './macroLine.ts'
 import { useNutrition } from './useNutrition.ts'
 
 const fields = [

@@ -3,11 +3,11 @@
 A local-first workout companion that installs as a PWA on phones and desktops and works
 offline. No server, no accounts, no third-party fitness APIs.
 
-**Status:** version 0.4. Onboarding, equipment profiles, exercise library with your own
+**Status:** version 0.5. Onboarding, equipment profiles, exercise library with your own
 exercises, rotating A/B/C plan, workout logging with timers, form guidance, progress
-charts and records, body weight, vegetarian Indian meal planning with a grocery list,
-backup with merging, copy/paste AI mode and light and dark themes work. Animated
-drawings cover the twelve exercises in the Home plan.
+charts and records, body weight, vegetarian Indian meal planning with recipes and a
+store-sorted grocery list, backup with merging, copy/paste AI mode and light and dark
+themes work. Animated drawings cover the twelve exercises in the Home plan.
 
 ## Setup
 
@@ -44,9 +44,15 @@ npm run dev
   own with **Add your own exercise**.
 - **Progress:** weekly volume, per-exercise trends, workout history, personal records and
   a body weight log.
-- **Food:** daily calorie and macro targets, a week of vegetarian Indian meals (swap,
-  resize, mark as eaten) and a grocery list. Targets and the eggs setting are under
-  **Targets**. Values are estimates, not medical or dietetic advice.
+- **Food:** daily calorie and macro targets and a week of vegetarian Indian meals. Each
+  has a short recipe, quick swaps with similar protein, portion control and **Log
+  eaten**. **Weekend prep** suggests what to soak, cook and chop ahead. Targets and the
+  eggs setting are under **Targets**. Values are estimates, not medical or dietetic
+  advice.
+- **Groceries:** exact amounts for the week, ticked off as you shop, with oil and spices
+  kept apart under **Check pantry first**. Add your shops in Settings > **Local stores**
+  to split the list by store, and tap the shop icon on an item to move it. An example
+  set (an Indian grocery, Trader Joe's and Safeway) is one tap; rename them to suit you.
 - **Sound:** Settings > Workout turns on a chime when rest ends (off by default).
 - **Music (computer):** paste a YouTube or YouTube Music playlist link in Settings, then
   use the **Music** button. It needs a connection.

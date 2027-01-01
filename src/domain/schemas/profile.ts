@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { timestamps, weightSchema, weightUnitSchema } from './common.ts'
+import { idSchema, timestamps, weightSchema, weightUnitSchema } from './common.ts'
 import { keysOf } from './keys.ts'
 
 export const goalLabels = {
@@ -35,6 +35,28 @@ export const cuisineLabels = {
   indian: 'Mostly Indian',
 }
 
+/** What a store is best for, which decides where ingredients go by default. */
+export const storeKindLabels = {
+  indian: 'Indian grocery',
+  specialty: 'Specialty / health food',
+  supermarket: 'Supermarket',
+  other: 'Anything else',
+}
+
+export const storeSchema = z.strictObject({
+  id: idSchema,
+  name: z.string().trim().min(1).max(40),
+  kind: z.enum(keysOf(storeKindLabels)),
+})
+
+export const shoppingSchema = z.strictObject({
+  /** Your own note, such as the town you shop in. */
+  area: z.string().trim().max(60).optional(),
+  stores: z.array(storeSchema).max(8),
+  /** Food ID to store ID, for items you moved. */
+  itemStores: z.record(z.string(), idSchema),
+})
+
 export const userProfileSchema = z.strictObject({
   id: z.literal('user'),
   ...timestamps,
@@ -64,7 +86,11 @@ export const userProfileSchema = z.strictObject({
       cuisine: z.enum(keysOf(cuisineLabels)),
     })
     .optional(),
+  shopping: shoppingSchema.optional(),
 })
 
+export type Store = z.infer<typeof storeSchema>
+export type StoreKind = Store['kind']
+export type Shopping = z.infer<typeof shoppingSchema>
 export type UserProfile = z.infer<typeof userProfileSchema>
 export type Experience = UserProfile['experience']

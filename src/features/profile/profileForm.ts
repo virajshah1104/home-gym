@@ -144,6 +144,8 @@ export function profileFromForm(
       flexible: form.flexible,
     },
     diet: { pattern: form.dietPattern, cuisine: form.cuisine },
+    // Edited on its own screen
+    shopping: existing?.shopping,
   })
   return parsed.success
     ? { ok: true, profile: parsed.data }

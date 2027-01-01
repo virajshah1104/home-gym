@@ -79,6 +79,8 @@ export interface Store {
   ): Promise<void>
   logSet(sessionId: string, entry: SetEntry): Promise<void>
   removeSet(sessionId: string, setId: string, now: string): Promise<void>
+  /** Like `updateWorkout`, so ticking items quickly keeps every tick. */
+  updateMealPlan(id: string, change: (plan: MealPlan) => MealPlan): Promise<void>
   /** Completes the workout and moves the rotation on. */
   finishWorkout(sessionId: string, now: string): Promise<void>
   discardWorkout(sessionId: string, now: string): Promise<void>
@@ -287,6 +289,13 @@ export async function openStore(name?: string): Promise<Store> {
         await putSession(result.session)
       }),
 
+    updateMealPlan: (id, change) =>
+      db.transaction('rw', db.mealPlans, async () => {
+        const plan = await db.mealPlans.get(id)
+        if (!plan) throw new Error('That meal plan no longer exists.')
+        await db.mealPlans.put(mealPlanSchema.parse(change(plan)))
+      }),
+
     finishWorkout: (sessionId, now) =>
       db.transaction('rw', [...historyTables, db.settings, db.plans], async () => {
         const session = await requireSession(sessionId)
@@ -325,7 +334,7 @@ export async function openStore(name?: string): Promise<Store> {
 
     exportBackup: async (now) => ({
       format: 'home-gym-backup',
-      version: 3,
+      version: 4,
       exportedAt: now,
       data: await db.transaction('r', backupTables, readBackupData),
     }),

@@ -2,38 +2,36 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { foods } from '../../data/foods.ts'
 import { meals } from '../../data/meals.ts'
-import { addDays, formatDate, parseDate } from '../../domain/dates.ts'
+import { addDays, formatDate } from '../../domain/dates.ts'
+import { untickIncreased } from '../../domain/grocery.ts'
 import { nowIso } from '../../domain/ids.ts'
+import { batchPrep } from '../../domain/mealPrep.ts'
 import {
   disallowedMeals,
-  fitServings,
-  formatAmount,
   generateMealPlan,
-  isAllowed,
   mealMacros,
   refitPlan,
   replaceDisallowed,
   setServings,
   sumMacros,
   swapMeal,
-  type Meal,
 } from '../../domain/nutrition.ts'
 import {
   mealSlotLabels,
-  type FoodLog,
   type Macros,
   type MealPlan,
   type PlannedMeal,
 } from '../../domain/schemas/nutrition.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
-import { Chips } from '../../ui/Chips.tsx'
-import { Icon } from '../../ui/Icon.tsx'
-import { Sheet } from '../../ui/Sheet.tsx'
+import { Ring } from '../../ui/Ring.tsx'
 import { buttonClass } from '../../ui/styles.ts'
 import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
-import { MacroBars, macroLine } from './MacroBars.tsx'
+import { DayStrip } from './DayStrip.tsx'
+import { MealCard } from './MealCard.tsx'
+import { RecipeSheet } from './RecipeSheet.tsx'
+import { SwapSheet } from './SwapSheet.tsx'
 import { useNutrition } from './useNutrition.ts'
 
 const randomSeed = () => Math.floor(Math.random() * 997)
@@ -45,17 +43,22 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
   const dates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const [date, setDate] = useState(dates.includes(today) ? today : weekStart)
   const [swapping, setSwapping] = useState<PlannedMeal>()
+  const [recipeSlot, setRecipeSlot] = useState<PlannedMeal['slot']>()
   const [error, setError] = useState<string>()
   const plan = data.mealPlans.find((p) => p.id === weekStart)
   const range = `${formatDate(weekStart)} – ${formatDate(dates[6])}`
 
+  const fail = (reason: unknown) =>
+    setError(reason instanceof Error ? reason.message : String(reason))
+
   const save = async (next: MealPlan, message: string) => {
     try {
-      await store.mealPlans.save(next)
+      // Anything now needed in a larger amount goes back on the shopping list
+      await store.mealPlans.save(plan ? untickIncreased(plan, next, meals) : next)
       setError(undefined)
       toast(message)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      fail(reason)
     }
   }
 
@@ -73,25 +76,26 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
   }
 
   const create = () =>
-    void save(
-      generateMealPlan({
-        ...inputs,
-        targets,
-        weekStart,
-        seed: randomSeed(),
-        now: nowIso(),
-        previous: plan,
-      }),
-      'Meal plan ready',
-    )
+    void store.mealPlans
+      .save(
+        generateMealPlan({
+          ...inputs,
+          targets,
+          weekStart,
+          seed: randomSeed(),
+          now: nowIso(),
+          previous: plan,
+        }),
+      )
+      .then(() => toast('Meal plan ready'), fail)
 
   if (!plan) {
     return (
       <Card title={`Plan ${range}`}>
         <p className="mb-3">
           Seven days of vegetarian Indian meals{diet.eggs ? ', with eggs,' : ''} sized to
-          about {targets.calories} kcal and {targets.protein} g protein. Swap any meal
-          afterwards.
+          about {targets.calories} kcal and {targets.protein} g protein. Swap anything you
+          don’t fancy.
         </p>
         <Button variant="primary" className="min-h-14 w-full text-lg" onClick={create}>
           Create meal plan
@@ -105,28 +109,42 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
     )
   }
 
-  const day = plan.days.find((d) => d.date === date) ?? plan.days[0]
-  const logs = data.foodLogs.filter((log) => log.date === day.date)
-  const logFor = (slot: PlannedMeal['slot']) => logs.find((log) => log.slot === slot)
-  const macrosOf = (planned: PlannedMeal): Macros | null => {
+  const macrosOf = (planned: PlannedMeal): Macros | undefined => {
     const meal = mealById.get(planned.mealId)
-    return meal ? mealMacros(meal, foods, planned.servings) : null
+    return meal && mealMacros(meal, foods, planned.servings)
   }
-  const planned = sumMacros(
-    day.meals.flatMap((m) => logFor(m.slot)?.macros ?? macrosOf(m) ?? []),
-  )
-  const eaten = sumMacros(logs.map((log) => log.macros))
+  const progress = plan.days.map((day) => {
+    const logs = data.foodLogs.filter((log) => log.date === day.date)
+    const logFor = (slot: PlannedMeal['slot']) => logs.find((log) => log.slot === slot)
+    return {
+      date: day.date,
+      logs,
+      logFor,
+      meals: day.meals.length,
+      eaten: day.meals.filter((m) => logFor(m.slot)).length,
+      planned: sumMacros(
+        day.meals.flatMap((m) => logFor(m.slot)?.macros ?? macrosOf(m) ?? []),
+      ),
+      eatenMacros: sumMacros(logs.map((log) => log.macros)),
+    }
+  })
+  const day = plan.days.find((d) => d.date === date) ?? plan.days[0]
+  const { logFor, planned, eatenMacros } = progress.find((p) => p.date === day.date)!
   const ruledOut = disallowedMeals(plan, { ...inputs, targets })
   const offTarget = Math.abs(planned.calories - targets.calories) > targets.calories * 0.1
+  // Prep happens before the week starts, so it isn't shown part way through
+  const prep = today <= weekStart ? batchPrep(plan, meals, foods) : []
 
-  const toggleEaten = async (entry: PlannedMeal, meal: Meal) => {
+  const toggleEaten = async (entry: PlannedMeal) => {
     const log = logFor(entry.slot)
+    const meal = mealById.get(entry.mealId)
     try {
       if (log) {
         await store.foodLogs.remove(log.id)
-        toast('Marked as not eaten')
+        toast('Removed from your log')
         return
       }
+      if (!meal) return
       const now = nowIso()
       await store.foodLogs.save({
         id: `${day.date}:${entry.slot}`,
@@ -139,25 +157,31 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
         createdAt: now,
         updatedAt: now,
       })
-      toast(`${mealSlotLabels[entry.slot]} logged`)
+      toast(`${mealSlotLabels[entry.slot]} logged. Nice work!`)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      fail(reason)
     }
   }
 
+  const recipe = day.meals.find((m) => m.slot === recipeSlot)
+  const recipeLog = recipe && logFor(recipe.slot)
+
   return (
     <>
-      <Chips
-        segmented
-        hideLabel
-        label="Day"
-        options={dates.map((value) => ({
-          value,
-          label: `${formatDate(value, { weekday: 'short' })}\n${parseDate(value).getDate()}`,
+      <DayStrip
+        days={progress.map((p) => ({
+          date: p.date,
+          meals: p.meals,
+          eaten: p.eaten,
+          plannedProtein: p.planned.protein,
+          eatenProtein: p.eatenMacros.protein,
         }))}
-        value={day.date}
-        onChange={setDate}
+        selected={day.date}
+        today={today}
+        proteinTarget={targets.protein}
+        onSelect={setDate}
       />
+
       {ruledOut.length > 0 && (
         <Card title="Your diet changed">
           <p className="mb-3">
@@ -176,14 +200,43 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
           </Button>
         </Card>
       )}
-      <Card
-        title={formatDate(day.date, {
-          weekday: 'long',
-          month: 'short',
-          day: 'numeric',
-        })}
-      >
-        <MacroBars planned={planned} eaten={eaten} targets={targets} />
+
+      {prep.length > 0 && (
+        <details className="bg-surface rounded-2xl px-5 py-2">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold">
+            Weekend prep
+            <span className="text-muted text-sm font-normal">Optional</span>
+          </summary>
+          <ol className="text-muted list-decimal space-y-2 pt-1 pb-2 pl-5">
+            {prep.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+
+      <section aria-label="Day summary" className="bg-surface rounded-3xl p-4">
+        <h2 className="text-lg font-semibold">
+          {formatDate(day.date, { weekday: 'long', month: 'short', day: 'numeric' })}
+        </h2>
+        <div className="mt-2 flex justify-around gap-3">
+          <Goal
+            label="kcal"
+            eaten={eatenMacros.calories}
+            planned={planned.calories}
+            target={targets.calories}
+          />
+          <Goal
+            label="g protein"
+            eaten={eatenMacros.protein}
+            planned={planned.protein}
+            target={targets.protein}
+          />
+        </div>
+        <p className="text-muted mt-2 text-center text-sm tabular-nums">
+          Planned {planned.calories} kcal · {planned.protein} g protein · carbs{' '}
+          {planned.carbs} g · fat {planned.fat} g
+        </p>
         {offTarget && (
           <Button
             className="mt-3 w-full"
@@ -197,25 +250,24 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
             Fit this week’s portions to target
           </Button>
         )}
-      </Card>
+      </section>
 
-      {day.meals.map((entry) => (
-        <MealCard
-          key={entry.slot}
-          entry={entry}
-          meal={mealById.get(entry.mealId)}
-          log={logFor(entry.slot)}
-          canEat={day.date <= today}
-          onSwap={() => setSwapping(entry)}
-          onEaten={toggleEaten}
-          onServings={(servings) =>
-            void save(
-              setServings(plan, day.date, entry.slot, servings, nowIso()),
-              'Portion updated',
-            )
-          }
-        />
-      ))}
+      {day.meals.map((entry) => {
+        const log = logFor(entry.slot)
+        return (
+          <MealCard
+            key={entry.slot}
+            entry={entry}
+            meal={mealById.get(entry.mealId)}
+            log={log}
+            macros={log?.macros ?? macrosOf(entry)}
+            canEat={day.date <= today}
+            onRecipe={() => setRecipeSlot(entry.slot)}
+            onSwap={() => setSwapping(entry)}
+            onEaten={() => void toggleEaten(entry)}
+          />
+        )
+      })}
       {error && (
         <p role="alert" className="text-danger">
           {error}
@@ -233,160 +285,62 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
         dry.
       </p>
 
-      <Sheet
-        title={swapping ? `Swap ${mealSlotLabels[swapping.slot].toLowerCase()}` : ''}
-        open={swapping !== undefined}
+      <RecipeSheet
+        meal={recipe && mealById.get(recipeLog?.mealId ?? recipe.mealId)}
+        servings={recipeLog?.servings ?? recipe?.servings ?? 1}
+        locked={Boolean(recipeLog)}
+        onServings={(servings) =>
+          recipe &&
+          void save(
+            setServings(plan, day.date, recipe.slot, servings, nowIso()),
+            'Portion updated',
+          )
+        }
+        onClose={() => setRecipeSlot(undefined)}
+      />
+      <SwapSheet
+        entry={swapping}
+        exclude={day.meals.map((m) => m.mealId)}
+        diet={diet}
+        targets={targets}
         onClose={() => setSwapping(undefined)}
-      >
-        {swapping && (
-          <ul className="flex flex-col gap-2">
-            {meals
-              .filter(
-                (m) =>
-                  m.id !== swapping.mealId &&
-                  m.slots.includes(swapping.slot) &&
-                  isAllowed(m, foods, diet),
-              )
-              .map((option) => (
-                <li key={option.id}>
-                  <button
-                    type="button"
-                    className="border-line active:bg-line w-full rounded-2xl border px-4 py-2 text-left"
-                    onClick={() => {
-                      const entry = swapping
-                      setSwapping(undefined)
-                      void save(
-                        swapMeal(
-                          plan,
-                          day.date,
-                          entry.slot,
-                          option,
-                          foods,
-                          targets,
-                          nowIso(),
-                        ),
-                        `Swapped to ${option.name}`,
-                      )
-                    }}
-                  >
-                    <span className="block font-semibold">{option.name}</span>
-                    <span className="text-muted block text-sm">
-                      {macroLine(
-                        mealMacros(
-                          option,
-                          foods,
-                          fitServings(option, foods, swapping.slot, targets),
-                        ),
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-          </ul>
-        )}
-      </Sheet>
+        onPick={(option) => {
+          const entry = swapping!
+          setSwapping(undefined)
+          void save(
+            swapMeal(plan, day.date, entry.slot, option, foods, targets, nowIso()),
+            `Swapped to ${option.name}`,
+          )
+        }}
+      />
     </>
   )
 }
 
-const portionButton =
-  'bg-bg border-line size-11 rounded-xl border text-xl font-semibold active:bg-line disabled:opacity-30'
-
-function MealCard({
-  entry,
-  meal,
-  log,
-  canEat,
-  onSwap,
-  onEaten,
-  onServings,
+/** Eaten so far, against the target, with the plan drawn faintly behind. */
+function Goal({
+  label,
+  eaten,
+  planned,
+  target,
 }: {
-  entry: PlannedMeal
-  meal: Meal | undefined
-  log: FoodLog | undefined
-  canEat: boolean
-  onSwap: () => void
-  onEaten: (entry: PlannedMeal, meal: Meal) => Promise<void>
-  onServings: (servings: number) => void
+  label: string
+  eaten: number
+  planned: number
+  target: number
 }) {
-  // Once eaten, show what was logged, even if the plan has changed since
-  const servings = log?.servings ?? entry.servings
-  const name = log?.name ?? meal?.name ?? 'Removed meal'
-  const macros = log?.macros ?? (meal && mealMacros(meal, foods, servings))
-
   return (
-    <section
-      className={`bg-surface rounded-2xl border p-4 ${log ? 'border-accent' : 'border-transparent'}`}
-    >
-      <p className="text-accent text-xs font-bold tracking-wider uppercase">
-        {mealSlotLabels[entry.slot]}
-      </p>
-      <h2 className="text-lg font-semibold">{name}</h2>
-      {macros && <p className="text-muted text-sm tabular-nums">{macroLine(macros)}</p>}
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={`Portion of ${name}`} className="flex items-center">
-          <button
-            type="button"
-            aria-label="Smaller portion"
-            className={portionButton}
-            disabled={Boolean(log) || servings <= 0.25}
-            onClick={() => onServings(servings - 0.25)}
-          >
-            −
-          </button>
-          <output className="w-12 text-center font-semibold tabular-nums">
-            {servings}×
-          </output>
-          <button
-            type="button"
-            aria-label="Larger portion"
-            className={portionButton}
-            disabled={Boolean(log) || servings >= 4}
-            onClick={() => onServings(servings + 0.25)}
-          >
-            +
-          </button>
-        </div>
-        <Button className="ml-auto" disabled={Boolean(log)} onClick={onSwap}>
-          <Icon name="swap" />
-          Swap
-        </Button>
-      </div>
-      {(canEat || log) && (
-        <Button
-          className="mt-2 min-h-12 w-full"
-          variant={log ? 'secondary' : 'primary'}
-          aria-pressed={Boolean(log)}
-          disabled={!meal}
-          onClick={() => meal && void onEaten(entry, meal)}
-        >
-          <Icon name="check" />
-          {log ? 'Eaten' : 'Ate it'}
-        </Button>
-      )}
-
-      {meal && (
-        <details className="mt-2">
-          <summary className="text-accent min-h-11 cursor-pointer py-2 text-sm font-semibold">
-            Ingredients and how to
-          </summary>
-          <ul className="text-sm">
-            {Object.entries(meal.ingredients).map(([id, amount]) => (
-              <li key={id} className="flex justify-between gap-3">
-                <span>{foods[id].name}</span>
-                <span className="text-muted tabular-nums">
-                  {formatAmount(amount * servings, foods[id].per)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-muted pt-2 text-sm">{meal.prep}</p>
-          {meal.seasoning.length > 0 && (
-            <p className="text-muted text-sm">Season with {meal.seasoning.join(', ')}.</p>
-          )}
-        </details>
-      )}
-    </section>
+    <div className="flex flex-col items-center">
+      <Ring
+        fraction={eaten / target}
+        ghost={planned / target}
+        width={3.5}
+        className="size-24"
+      >
+        <span className="text-2xl font-extrabold tabular-nums">{eaten}</span>
+        <span className="text-muted text-xs">of {target}</span>
+      </Ring>
+      <p className="mt-1 text-sm font-semibold">{label} eaten</p>
+    </div>
   )
 }

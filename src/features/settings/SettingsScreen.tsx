@@ -84,6 +84,17 @@ export function SettingsScreen() {
         />
       </SettingsGroup>
 
+      <SettingsGroup title="Food">
+        <SettingsLink
+          to="/settings/stores"
+          label="Local stores"
+          detail={
+            data.profile?.shopping?.stores.map((s) => s.name).join(', ') ||
+            'Sort your grocery list by shop'
+          }
+        />
+      </SettingsGroup>
+
       <WorkoutSettings />
 
       <SettingsGroup title="Appearance">

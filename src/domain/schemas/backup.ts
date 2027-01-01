@@ -27,7 +27,7 @@ export const appDataSchema = z.strictObject({
 
 /**
  * App data plus everything logged. Version 1 backups have neither workouts nor food,
- * and version 2 has no body weight or food.
+ * version 2 has no body weight or food, and version 3 has no shopping settings.
  */
 export const backupDataSchema = z.strictObject({
   ...appDataSchema.shape,
@@ -41,7 +41,7 @@ export const backupDataSchema = z.strictObject({
 
 export const backupSchema = z.strictObject({
   format: z.literal('home-gym-backup'),
-  version: z.literal([1, 2, 3]),
+  version: z.literal([1, 2, 3, 4]),
   exportedAt: z.iso.datetime(),
   data: backupDataSchema,
 })

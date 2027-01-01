@@ -40,6 +40,7 @@ it('renders a screen for every navigation item and settings page', () => {
     ...navItems.map(({ path, label }) => [path, label]),
     ['/settings/profile', 'Your profile'],
     ['/settings/equipment', 'Equipment'],
+    ['/settings/stores', 'Local stores'],
     ['/settings/assistant', 'AI assistant'],
   ]
   for (const [path, title] of screens) {

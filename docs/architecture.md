@@ -79,11 +79,26 @@ ESLint enforces the "may not import" column (tests may combine layers).
   **Include eggs** toggle edits the profile.
 - One meal plan per week, keyed by its Monday. A diet change doesn't rewrite a plan until
   the user asks. Food logs copy the macros, so later changes don't rewrite history.
+- `mealPrep.ts` suggests swaps by closeness in protein and calories, and builds the
+  optional weekend prep for Monday to Wednesday only, since cooked dal and beans keep a
+  few days.
+
+## Shopping
+
+- Stores live in `UserProfile.shopping`, set in Settings. The default is none, so nothing
+  about a person's town or shops is in the code. `src/data/storePresets.ts` is an example
+  the user can apply.
+- Each food names the kind of store it suits (`indian`, `specialty`, `supermarket`).
+  Store names are free text; the kind decides placement, with fallbacks when a kind is
+  missing. Items the user moves are remembered by food ID.
+- `grocery.ts` adds up ingredients for the week's portions. Oil, ghee and spices are
+  listed to check at home. Ticks are saved on the meal plan, and an item is unticked if
+  a change means more of it is needed.
 
 ## Backup and merging
 
-- Version 3 files hold everything, including workouts, weigh-ins, meals and targets.
-  Versions 1 and 2 still import.
+- Version 4 files hold everything, including workouts, weigh-ins, meals, targets and
+  stores. Versions 1 to 3 still import.
 - **Merge** adds records by ID and takes the newer `updatedAt`. Records every device
   creates by itself (preset equipment, settings, plans) prefer an edited copy over an
   untouched one. A workout and its sets move together. The A/B/C position follows the

@@ -8,7 +8,9 @@ function meal(
   name: string,
   ingredients: Meal['ingredients'],
   seasoning: string,
-  prep: string,
+  minutes: number,
+  steps: string[],
+  ahead?: string,
 ): Meal {
   return {
     id,
@@ -16,13 +18,17 @@ function meal(
     slots: [slots].flat(),
     ingredients,
     seasoning: seasoning ? seasoning.split(', ') : [],
-    prep,
+    minutes,
+    steps,
+    ...(ahead ? { ahead } : {}),
   }
 }
 
 const tadka = 'Salt, Turmeric, Cumin seeds, Chili powder'
 const curry =
   'Salt, Turmeric, Chili powder, Coriander powder, Garam masala, Ginger-garlic'
+const pohaSpices = 'Salt, Turmeric, Mustard seeds, Curry leaves, Green chilies'
+const soakMoong = 'Soak the moong dal for 3 hours, or overnight in the fridge.'
 
 export const meals: Meal[] = [
   // Breakfast
@@ -32,7 +38,14 @@ export const meals: Meal[] = [
     'Moong dal chilla with paneer',
     { moongDal: 50, paneer: 60, onion: 40, tomato: 40, oil: 5, dahi: 100 },
     'Salt, Cumin seeds, Green chilies',
-    'Soak the dal 3 hours, grind to a batter, cook thin pancakes and fill with paneer.',
+    20,
+    [
+      'Blend the soaked dal with a splash of water into a pourable batter.',
+      'Spread a ladle thin on a medium pan and add a few drops of oil.',
+      'Flip once golden, then fill with crumbled paneer, onion and tomato.',
+      'Serve with dahi.',
+    ],
+    soakMoong,
   ),
   meal(
     'greek-oats',
@@ -40,7 +53,12 @@ export const meals: Meal[] = [
     'Greek yogurt oat bowl',
     { greekYogurt: 200, oats: 40, milk: 100, banana: 1, almonds: 10 },
     'Cinnamon',
-    'Soak the oats in milk overnight, then top with yogurt, banana and almonds.',
+    5,
+    [
+      'Stir the oats into the milk in a jar.',
+      'Leave in the fridge overnight, or 10 minutes if you’re in a hurry.',
+      'Top with yogurt, sliced banana, almonds and cinnamon.',
+    ],
   ),
   meal(
     'paneer-toast',
@@ -48,15 +66,26 @@ export const meals: Meal[] = [
     'Paneer bhurji toast',
     { paneer: 100, bread: 2, onion: 40, tomato: 40, oil: 4 },
     tadka,
-    'Cook onion and tomato with spices, crumble in the paneer and pile on toast.',
+    12,
+    [
+      'Soften onion and tomato in oil with cumin and spices.',
+      'Crumble in the paneer and cook for 2 minutes.',
+      'Toast the bread and pile the bhurji on top.',
+    ],
   ),
   meal(
     'veg-poha-curd',
     'breakfast',
     'Vegetable poha with peanuts and curd',
     { poha: 60, peanuts: 20, peas: 50, onion: 50, oil: 7, dahi: 150 },
-    'Salt, Turmeric, Mustard seeds, Curry leaves, Green chilies',
-    'Rinse the poha, temper mustard seeds and peanuts, add vegetables and steam.',
+    pohaSpices,
+    20,
+    [
+      'Rinse the poha in a sieve and let it soften.',
+      'Crackle mustard seeds, curry leaves and peanuts in oil.',
+      'Cook onion and peas, then add turmeric, salt and the poha.',
+      'Cover for 2 minutes and serve with curd.',
+    ],
   ),
   meal(
     'besan-chilla',
@@ -64,7 +93,13 @@ export const meals: Meal[] = [
     'Besan chilla with curd',
     { besan: 60, onion: 40, tomato: 40, oil: 7, dahi: 200 },
     'Salt, Turmeric, Chili powder, Ajwain',
-    'Whisk besan with water, vegetables and spices and cook like pancakes.',
+    15,
+    [
+      'Whisk besan, spices and water into a smooth batter.',
+      'Stir in chopped onion and tomato.',
+      'Cook like thin pancakes, about 2 minutes a side.',
+      'Serve with curd.',
+    ],
   ),
   meal(
     'rava-upma-yogurt',
@@ -72,7 +107,13 @@ export const meals: Meal[] = [
     'Rava upma with Greek yogurt',
     { rava: 50, mixedVeg: 80, peanuts: 10, oil: 6, greekYogurt: 150 },
     'Salt, Mustard seeds, Curry leaves, Green chilies',
-    'Roast the rava, temper the spices, add vegetables and water, then stir in rava.',
+    20,
+    [
+      'Dry roast the rava until it smells nutty, then set aside.',
+      'Crackle mustard seeds and peanuts in oil and add the vegetables.',
+      'Add twice as much water as rava, salt, then stir the rava in slowly.',
+      'Cover for 3 minutes and serve with yogurt.',
+    ],
   ),
   meal(
     'tofu-bhurji-roti',
@@ -80,7 +121,12 @@ export const meals: Meal[] = [
     'Tofu bhurji with roti',
     { tofu: 150, atta: 60, onion: 40, tomato: 40, oil: 5 },
     tadka,
-    'Crumble the tofu into cooked onion, tomato and spices. Serve with roti.',
+    20,
+    [
+      'Knead the atta with water and rest it while you chop.',
+      'Cook onion, tomato and spices, then crumble in the tofu.',
+      'Roll thin rotis and cook them on a hot pan.',
+    ],
   ),
   meal(
     'moong-chilla',
@@ -88,15 +134,26 @@ export const meals: Meal[] = [
     'Moong dal chilla with peanut chutney',
     { moongDal: 70, peanuts: 15, onion: 40, tomato: 40, oil: 7 },
     'Salt, Cumin seeds, Green chilies',
-    'Soak the dal 3 hours, grind and cook thin pancakes. Blend peanuts into chutney.',
+    20,
+    [
+      'Blend the soaked dal into a pourable batter.',
+      'Blend the peanuts with chili, salt and water into a chutney.',
+      'Spread the batter thin, scatter onion and tomato, and flip once golden.',
+    ],
+    soakMoong,
   ),
   meal(
     'peanut-poha',
     'breakfast',
     'Peanut vegetable poha',
     { poha: 70, peanuts: 30, peas: 80, onion: 50, oil: 7 },
-    'Salt, Turmeric, Mustard seeds, Curry leaves, Green chilies',
-    'Rinse the poha, temper mustard seeds and peanuts, add vegetables and steam.',
+    pohaSpices,
+    15,
+    [
+      'Rinse the poha in a sieve and let it soften.',
+      'Crackle mustard seeds, curry leaves and peanuts in oil.',
+      'Cook onion and peas, then fold in the poha with turmeric and salt.',
+    ],
   ),
   meal(
     'masala-omelette',
@@ -104,7 +161,12 @@ export const meals: Meal[] = [
     'Masala omelette with toast',
     { egg: 3, bread: 2, onion: 40, tomato: 40, oil: 5 },
     'Salt, Turmeric, Black pepper, Green chilies',
-    'Beat the eggs with chopped vegetables and cook on both sides.',
+    10,
+    [
+      'Beat the eggs with chopped onion, tomato and spices.',
+      'Cook in oil on medium heat until set, then flip.',
+      'Serve with toast.',
+    ],
   ),
 
   // Lunch
@@ -114,7 +176,13 @@ export const meals: Meal[] = [
     'Dal, rice, sabzi and curd',
     { toorDal: 50, rice: 60, mixedVeg: 150, oil: 10, dahi: 150 },
     'Salt, Turmeric, Cumin seeds, Hing, Curry leaves',
-    'Pressure cook the dal, temper it, and stir-fry the vegetables.',
+    35,
+    [
+      'Pressure cook the dal with turmeric, 3 to 4 whistles.',
+      'Boil the rice.',
+      'Temper cumin, hing and curry leaves in oil and pour over the dal.',
+      'Stir-fry the vegetables with salt and serve with curd.',
+    ],
   ),
   meal(
     'rajma-chawal',
@@ -122,7 +190,14 @@ export const meals: Meal[] = [
     'Rajma chawal with curd',
     { rajma: 70, rice: 60, onion: 60, tomato: 80, oil: 8, dahi: 100 },
     curry,
-    'Soak the rajma overnight, pressure cook, then simmer in an onion-tomato gravy.',
+    30,
+    [
+      'Pressure cook the soaked rajma until soft, about 6 whistles.',
+      'Brown onion with ginger-garlic, then cook down tomato and spices.',
+      'Add the rajma with its water and simmer 10 minutes.',
+      'Serve over rice with curd.',
+    ],
+    'Soak the rajma overnight.',
   ),
   meal(
     'chole-roti',
@@ -130,7 +205,14 @@ export const meals: Meal[] = [
     'Chole with roti and curd',
     { chickpeas: 70, atta: 60, onion: 60, tomato: 80, oil: 8, dahi: 100 },
     curry,
-    'Soak the chickpeas overnight, pressure cook, then simmer in a spiced gravy.',
+    35,
+    [
+      'Pressure cook the soaked chickpeas until soft.',
+      'Brown onion, add tomato and spices and cook to a paste.',
+      'Simmer the chickpeas in it for 10 minutes.',
+      'Roll rotis and serve with curd.',
+    ],
+    'Soak the chickpeas overnight.',
   ),
   meal(
     'soya-curry-roti',
@@ -138,7 +220,13 @@ export const meals: Meal[] = [
     'Soya chunk curry with roti',
     { soyaChunks: 45, atta: 60, onion: 60, tomato: 80, oil: 8 },
     curry,
-    'Soak soya in hot salted water, squeeze dry, then simmer in the gravy.',
+    30,
+    [
+      'Soak the soya in hot salted water for 10 minutes, then squeeze dry.',
+      'Brown onion, add tomato and spices and cook to a paste.',
+      'Add the soya with a cup of water and simmer 10 minutes.',
+      'Serve with rotis.',
+    ],
   ),
   meal(
     'palak-paneer',
@@ -146,7 +234,13 @@ export const meals: Meal[] = [
     'Palak paneer with roti',
     { paneer: 100, spinach: 150, atta: 60, tomato: 50, oil: 5 },
     curry,
-    'Blanch and blend the spinach, cook with spices and add paneer cubes.',
+    30,
+    [
+      'Dip the spinach in boiling water for 2 minutes, then blend.',
+      'Cook tomato and spices in oil, then pour in the purée.',
+      'Add paneer cubes and simmer 5 minutes.',
+      'Serve with rotis.',
+    ],
   ),
   meal(
     'tofu-rice-bowl',
@@ -154,7 +248,13 @@ export const meals: Meal[] = [
     'Tofu vegetable rice bowl',
     { tofu: 200, rice: 60, mixedVeg: 150, oil: 7 },
     'Salt, Black pepper, Chili powder, Ginger-garlic, Soy sauce',
-    'Brown the tofu, stir-fry the vegetables and serve over rice.',
+    25,
+    [
+      'Boil the rice.',
+      'Pat the tofu dry, cube it and brown in oil.',
+      'Add ginger-garlic and vegetables and stir-fry 5 minutes.',
+      'Season with soy sauce and serve over rice.',
+    ],
   ),
   meal(
     'kala-chana-rice',
@@ -162,7 +262,14 @@ export const meals: Meal[] = [
     'Kala chana curry with rice',
     { kalaChana: 70, rice: 50, onion: 60, tomato: 80, oil: 7 },
     curry,
-    'Soak the chana overnight, pressure cook, then simmer in a thin gravy.',
+    30,
+    [
+      'Pressure cook the soaked chana until soft.',
+      'Brown onion, then add tomato and spices.',
+      'Add the chana with its water and simmer 10 minutes.',
+      'Serve over rice.',
+    ],
+    'Soak the kala chana overnight.',
   ),
   meal(
     'paneer-sprout-salad',
@@ -170,7 +277,12 @@ export const meals: Meal[] = [
     'Paneer sprout salad with roti',
     { paneer: 80, sprouts: 120, cucumber: 100, tomato: 60, lemon: 1, atta: 30 },
     'Salt, Chaat masala, Black pepper',
-    'Steam the sprouts, toss with paneer, vegetables and lemon.',
+    15,
+    [
+      'Steam the sprouts for 5 minutes.',
+      'Toss with paneer, cucumber, tomato, lemon and spices.',
+      'Serve with a small roti.',
+    ],
   ),
   meal(
     'egg-curry-rice',
@@ -178,7 +290,12 @@ export const meals: Meal[] = [
     'Egg curry with rice',
     { egg: 3, rice: 60, onion: 60, tomato: 80, oil: 8 },
     curry,
-    'Boil the eggs and simmer them in an onion-tomato gravy.',
+    30,
+    [
+      'Boil the eggs for 9 minutes, cool and peel.',
+      'Brown onion, add tomato and spices and cook to a gravy.',
+      'Halve the eggs into the gravy and serve over rice.',
+    ],
   ),
 
   // Snack / post-workout
@@ -188,7 +305,8 @@ export const meals: Meal[] = [
     'Greek yogurt with banana',
     { greekYogurt: 200, banana: 1 },
     '',
-    'Slice the banana over the yogurt. Quick after a workout.',
+    3,
+    ['Spoon the yogurt into a bowl.', 'Slice the banana on top.'],
   ),
   meal(
     'chana-apple',
@@ -196,7 +314,8 @@ export const meals: Meal[] = [
     'Roasted chana and an apple',
     { roastedChana: 40, apple: 1 },
     'Chaat masala',
-    'No cooking.',
+    2,
+    ['Wash and slice the apple.', 'Sprinkle the chana with chaat masala.'],
   ),
   meal(
     'sprouts-chaat',
@@ -204,7 +323,12 @@ export const meals: Meal[] = [
     'Sprouts chaat',
     { sprouts: 150, peanuts: 10, onion: 30, tomato: 50, lemon: 1 },
     'Salt, Chaat masala, Green chilies',
-    'Steam the sprouts and toss with everything else.',
+    10,
+    [
+      'Steam the sprouts for 5 minutes and let them cool.',
+      'Chop the onion, tomato and chili.',
+      'Toss everything with lemon and spices.',
+    ],
   ),
   meal(
     'pb-banana-toast',
@@ -212,7 +336,8 @@ export const meals: Meal[] = [
     'Peanut butter banana toast with milk',
     { bread: 1, peanutButter: 15, banana: 1, milk: 250 },
     '',
-    'Spread, slice and pour.',
+    5,
+    ['Toast the bread and spread the peanut butter.', 'Top with banana. Pour the milk.'],
   ),
   meal(
     'paneer-tikka',
@@ -220,7 +345,12 @@ export const meals: Meal[] = [
     'Paneer tikka',
     { paneer: 80, dahi: 40, capsicum: 60, onion: 40, oil: 3 },
     'Salt, Chili powder, Garam masala, Chaat masala',
-    'Coat in spiced dahi and sear on a hot pan.',
+    20,
+    [
+      'Coat paneer and vegetable chunks in spiced dahi.',
+      'Sear on a hot oiled pan, turning until charred at the edges.',
+      'Finish with chaat masala.',
+    ],
   ),
   meal(
     'soya-chaat',
@@ -228,7 +358,12 @@ export const meals: Meal[] = [
     'Soya chunk chaat',
     { soyaChunks: 30, peanuts: 15, onion: 30, tomato: 60, cucumber: 60, lemon: 1 },
     'Salt, Chili powder, Chaat masala',
-    'Soak and squeeze the soya, crisp in a pan, then toss with vegetables.',
+    15,
+    [
+      'Soak the soya in hot salted water for 10 minutes, then squeeze dry.',
+      'Crisp it in a dry pan with chili powder.',
+      'Toss with the chopped vegetables, peanuts and lemon.',
+    ],
   ),
   meal(
     'soy-peanut-shake',
@@ -236,16 +371,13 @@ export const meals: Meal[] = [
     'Soy milk banana peanut shake',
     { soyMilk: 300, banana: 1, peanutButter: 15 },
     '',
-    'Blend until smooth.',
+    3,
+    ['Put everything in a blender.', 'Blend until smooth.'],
   ),
-  meal(
-    'boiled-eggs',
-    'snack',
-    'Boiled eggs',
-    { egg: 3 },
-    'Salt, Black pepper',
-    'Boil 9 minutes, cool and peel.',
-  ),
+  meal('boiled-eggs', 'snack', 'Boiled eggs', { egg: 3 }, 'Salt, Black pepper', 12, [
+    'Boil the eggs for 9 minutes.',
+    'Cool in cold water, peel and season.',
+  ]),
 
   // Dinner
   meal(
@@ -254,7 +386,13 @@ export const meals: Meal[] = [
     'Paneer bhurji with roti',
     { paneer: 100, atta: 60, capsicum: 60, onion: 50, tomato: 60, oil: 5 },
     tadka,
-    'Sauté the vegetables with spices, crumble in the paneer and serve with roti.',
+    25,
+    [
+      'Knead the atta with water and rest it while you chop.',
+      'Cook capsicum, onion, tomato and spices in oil.',
+      'Crumble in the paneer and cook 2 minutes.',
+      'Roll the rotis, cook them and serve.',
+    ],
   ),
   meal(
     'masoor-dal-roti',
@@ -262,7 +400,13 @@ export const meals: Meal[] = [
     'Masoor dal, roti, sabzi and curd',
     { masoorDal: 50, atta: 60, mixedVeg: 150, oil: 8, dahi: 100 },
     tadka,
-    'Pressure cook the dal, temper it, and stir-fry the vegetables.',
+    30,
+    [
+      'Pressure cook the dal with turmeric, 3 whistles.',
+      'Temper cumin and chili powder in oil and pour over.',
+      'Stir-fry the vegetables with salt.',
+      'Serve with rotis and curd.',
+    ],
   ),
   meal(
     'soya-matar-pulao',
@@ -270,7 +414,13 @@ export const meals: Meal[] = [
     'Soya matar pulao with raita',
     { soyaChunks: 35, rice: 50, peas: 80, onion: 50, oil: 7, dahi: 150 },
     'Salt, Cumin seeds, Garam masala, Bay leaf, Ginger-garlic',
-    'Soak the soya, then cook everything together with the rice.',
+    30,
+    [
+      'Soak the soya in hot water for 10 minutes, then squeeze dry.',
+      'Sizzle cumin and bay leaf, then brown onion and ginger-garlic.',
+      'Add rice, soya, peas and water and cook covered until done.',
+      'Serve with salted dahi as raita.',
+    ],
   ),
   meal(
     'tofu-matar-roti',
@@ -278,7 +428,13 @@ export const meals: Meal[] = [
     'Tofu matar curry with roti',
     { tofu: 150, peas: 80, atta: 60, tomato: 80, onion: 50, oil: 7 },
     curry,
-    'Cook the gravy, add peas, then tofu cubes for the last few minutes.',
+    30,
+    [
+      'Brown onion, add tomato and spices and cook to a paste.',
+      'Add peas and a cup of water and simmer 5 minutes.',
+      'Add tofu cubes for the last 3 minutes.',
+      'Serve with rotis.',
+    ],
   ),
   meal(
     'moong-khichdi',
@@ -286,7 +442,13 @@ export const meals: Meal[] = [
     'Moong dal khichdi with curd',
     { moongDal: 50, rice: 40, mixedVeg: 100, ghee: 5, dahi: 200 },
     'Salt, Turmeric, Cumin seeds, Hing',
-    'Pressure cook the dal, rice and vegetables together.',
+    25,
+    [
+      'Rinse the dal and rice together.',
+      'Sizzle cumin and hing in ghee in the pressure cooker.',
+      'Add everything with three times as much water as grain, 3 whistles.',
+      'Serve with curd.',
+    ],
   ),
   meal(
     'kadai-paneer',
@@ -294,7 +456,13 @@ export const meals: Meal[] = [
     'Kadai paneer with roti',
     { paneer: 120, capsicum: 100, onion: 50, tomato: 80, atta: 60, oil: 4 },
     curry,
-    'Sauté capsicum and onion, add the tomato masala and paneer.',
+    30,
+    [
+      'Toss capsicum and onion in a hot pan for 3 minutes, then set aside.',
+      'Cook tomato and spices into a thick masala.',
+      'Add the vegetables and paneer and simmer 3 minutes.',
+      'Serve with rotis.',
+    ],
   ),
   meal(
     'chana-jeera-rice',
@@ -302,7 +470,13 @@ export const meals: Meal[] = [
     'Chana masala with jeera rice',
     { chickpeas: 70, rice: 50, onion: 60, tomato: 80, oil: 7 },
     curry,
-    'Soak the chickpeas overnight and pressure cook. Temper cumin into the rice.',
+    30,
+    [
+      'Pressure cook the soaked chickpeas until soft.',
+      'Make an onion-tomato masala and simmer the chickpeas in it.',
+      'Sizzle cumin in a little oil and fold it through cooked rice.',
+    ],
+    'Soak the chickpeas overnight.',
   ),
   meal(
     'paneer-dosa',
@@ -310,7 +484,13 @@ export const meals: Meal[] = [
     'Paneer dosa with sambar',
     { dosaBatter: 200, paneer: 60, toorDal: 25, mixedVeg: 80, oil: 6 },
     'Salt, Sambar powder, Mustard seeds, Curry leaves, Tamarind',
-    'Make sambar from the dal and vegetables. Fill the dosas with paneer.',
+    35,
+    [
+      'Pressure cook the toor dal.',
+      'Simmer it with the vegetables, sambar powder and tamarind.',
+      'Spread dosas thin on a hot pan and add crumbled paneer.',
+      'Fold and serve with the sambar.',
+    ],
   ),
   meal(
     'soya-keema-roti',
@@ -318,7 +498,13 @@ export const meals: Meal[] = [
     'Soya keema with roti',
     { soyaChunks: 40, peas: 60, atta: 60, onion: 60, tomato: 60, oil: 7 },
     curry,
-    'Soak, squeeze and mince the soya, then cook it down with the masala.',
+    30,
+    [
+      'Soak the soya for 10 minutes, squeeze dry and pulse to a mince.',
+      'Brown onion, then add tomato and spices.',
+      'Add the mince and peas and cook 10 minutes.',
+      'Serve with rotis.',
+    ],
   ),
   meal(
     'egg-bhurji-roti',
@@ -326,6 +512,12 @@ export const meals: Meal[] = [
     'Egg bhurji with roti',
     { egg: 3, atta: 60, onion: 50, tomato: 50, oil: 6 },
     tadka,
-    'Scramble the eggs into cooked onion, tomato and spices.',
+    20,
+    [
+      'Knead the atta with water and rest it while you chop.',
+      'Cook onion, tomato and spices in oil.',
+      'Add beaten eggs and scramble until just set.',
+      'Serve with rotis.',
+    ],
   ),
 ]
