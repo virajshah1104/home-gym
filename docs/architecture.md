@@ -44,6 +44,8 @@ ESLint enforces the "may not import" column (tests may combine layers).
   resumes where it was. Only one session can be in progress.
 - Every change is a pure function in `src/domain/workout.ts`, applied in one database
   transaction. Finished and discarded sessions never change.
+- `logSet` takes the weight, reps, time and note from the stored draft, so a tap made
+  just before **LOG SET** counts even if the screen hasn't redrawn.
 - Each `LoggedSet` belongs to a plan slot, so set numbers stay right after a swap.
 - Finishing moves the rotation to the day after the one done. Discarding doesn't.
 - A swap changes the session only. Ticking "use it in my plan" also pins it in the plan.
@@ -67,7 +69,8 @@ ESLint enforces the "may not import" column (tests may combine layers).
   The first time sets the baseline. Bands only count reps at the same band.
 - Nothing is stored for records or charts; they are worked out from logged sets.
 - Charts are small components in `src/ui/Charts.tsx`, with no charting library.
-- Body weight has one entry a day, used for nutrition targets when present.
+- Body weight has one entry a day, used for nutrition targets when present. The profile
+  form shows the latest weigh-in, and changing it logs one for today.
 
 ## Nutrition
 
@@ -75,8 +78,8 @@ ESLint enforces the "may not import" column (tests may combine layers).
   deficit for the goal and 1.6 to 1.8 g protein per kg. The user can override them.
 - Meals (`src/data/meals.ts`) are ingredient amounts; `foods.ts` holds approximate values
   per 100 g or piece. Meal totals and the grocery list both come from these.
-- All meals are vegetarian. The profile's diet pattern decides eggs and dairy, so the
-  **Include eggs** toggle edits the profile.
+- All meals are vegetarian. The profile's diet pattern decides eggs and dairy; the
+  **Include eggs** toggle overrides eggs without changing the pattern.
 - One meal plan per week, keyed by its Monday. A diet change doesn't rewrite a plan until
   the user asks. Food logs copy the macros, so later changes don't rewrite history.
 - `mealPrep.ts` suggests swaps by closeness in protein and calories, and builds the
@@ -97,19 +100,32 @@ ESLint enforces the "may not import" column (tests may combine layers).
 
 ## Backup and merging
 
-- Version 4 files hold everything, including workouts, weigh-ins, meals, targets and
-  stores. Versions 1 to 3 still import.
+- Version 5 files hold everything, including workouts, weigh-ins, meals, targets and
+  stores. Versions 1 to 4 still import.
 - **Merge** adds records by ID and takes the newer `updatedAt`. Records every device
-  creates by itself (preset equipment, settings, plans) prefer an edited copy over an
-  untouched one. A workout and its sets move together. The A/B/C position follows the
-  device that trained last. Nothing is deleted, so deletions don't carry over.
+  creates by itself (profile, preset equipment, plans) prefer an edited copy over an
+  untouched one. Between untouched copies, the device that trained (or else logged) most
+  recently wins, so a fresh install doesn't replace real data. A workout and its sets move
+  together. The A/B/C position follows the device that trained last. Nothing is deleted,
+  so deletions don't carry over.
+
+## Keeping data safe
+
+- A display error or a storage failure shows a recovery screen that exports the data and
+  offers a waiting update.
+- Today reminds the user to back up after a few new workouts (`backupReminder.ts`). The
+  last backup time is a device setting.
+- In an iPhone or iPad browser tab, setup and Today explain that the app should be added
+  to the Home Screen, since Safari can delete a tab's data and the two don't share it.
 
 ## Music
 
 - Only YouTube and YouTube Music links, turned into an embed URL built from checked IDs.
   The link is a device setting. The player is shown on large screens while online, loads
   nothing until opened and stays mounted between screens. Closing it stops playback,
-  since YouTube requires the player to be visible.
+  since YouTube requires the player to be visible. While shown, the screens shrink to make
+  room for it (to the side on wide screens, below on narrower ones), so it never covers a
+  control.
 
 ## Plans
 

@@ -9,7 +9,7 @@ import type {
   SetDraft,
   WorkoutSession,
 } from './schemas/workout.ts'
-import { startTimer, extendTimer } from './timers.ts'
+import { startTimer, extendTimer, timerState } from './timers.ts'
 import { toUnit, type Weight, type WeightUnit } from './units.ts'
 
 /** Time to get into position before a timed hold starts counting. */
@@ -136,6 +136,7 @@ export function updateDraft(
 export interface SetEntry {
   id: string
   slotId: string
+  /** What the screen showed. A stored draft, saved but maybe not drawn yet, wins. */
   weight: Weight | null
   /** Recorded when there is no weight. */
   unit: WeightUnit
@@ -143,6 +144,23 @@ export interface SetEntry {
   durationSeconds: number | null
   notes?: string
   now: string
+}
+
+/** For a timed set: the time held if a hold is running, else the chosen target. */
+function heldSeconds(
+  session: WorkoutSession,
+  slotId: string,
+  shown: number,
+  now: string,
+): number {
+  if (session.hold?.slotId === slotId) {
+    const state = timerState(session.hold, Date.parse(now))
+    // A finished timer counts in full; stopping early counts the time held
+    if (state.waitingSeconds === 0) {
+      return state.done ? state.totalSeconds : Math.max(1, state.elapsedSeconds)
+    }
+  }
+  return session.drafts[slotId]?.seconds ?? shown
 }
 
 /**
@@ -154,17 +172,23 @@ export function logSet(
   entry: SetEntry,
 ): { session: WorkoutSession; set: LoggedSet } {
   const exercise = findExercise(session, entry.slotId)
-  const notes = entry.notes?.trim()
+  const draft = session.drafts[entry.slotId] ?? {}
+  // A tap on − or + just before logging may not be on screen yet, but it is stored
+  const weight = draft.weight !== undefined ? draft.weight : entry.weight
+  const timed = entry.durationSeconds !== null
+  const notes = (draft.notes ?? entry.notes)?.trim()
   const set: LoggedSet = {
     id: entry.id,
     sessionId: session.id,
     slotId: entry.slotId,
     exerciseId: exercise.exerciseId,
     setNumber: setsInSlot(sets, entry.slotId).length + 1,
-    weight: entry.weight?.value ?? null,
-    unit: entry.weight?.unit ?? entry.unit,
-    reps: entry.reps,
-    durationSeconds: entry.durationSeconds,
+    weight: weight?.value ?? null,
+    unit: weight?.unit ?? entry.unit,
+    reps: timed ? null : (draft.reps ?? entry.reps),
+    durationSeconds: timed
+      ? heldSeconds(session, entry.slotId, entry.durationSeconds!, entry.now)
+      : null,
     completedAt: entry.now,
     ...(notes ? { notes } : {}),
     createdAt: entry.now,
@@ -175,7 +199,7 @@ export function logSet(
   const { restSeconds } = exercise.prescription
   const moreToDo = nextUnfinished(session, all) !== null
   // A chosen hold time carries over to the next set; everything else starts afresh
-  const { seconds } = session.drafts[entry.slotId] ?? {}
+  const { seconds } = draft
   const drafts = without(session.drafts, entry.slotId)
   return {
     set,

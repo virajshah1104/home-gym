@@ -1,4 +1,5 @@
-import { nowIso } from '../../domain/ids.ts'
+import { useState } from 'react'
+import { daysAgo } from '../../domain/stats.ts'
 import {
   experienceLabels,
   goalLabels,
@@ -7,14 +8,16 @@ import {
 import { BrandFooter } from '../../ui/BrandFooter.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Chips } from '../../ui/Chips.tsx'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { Pill } from '../../ui/Pill.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { setTheme, themeLabels, useTheme, type ThemeChoice } from '../../ui/theme.ts'
 import { useToast } from '../../ui/toast.ts'
 import { useAppData } from '../app/appData.ts'
 import { gymName } from '../equipment/useGyms.ts'
+import { lastBackupSetting } from './backupSettings.ts'
+import { exportToFile } from './exportToFile.ts'
 import { ImportBackupButton } from './ImportBackupButton.tsx'
-import { saveFile } from './saveFile.ts'
 import { SettingsGroup, SettingsLink } from './SettingsGroup.tsx'
 import { useOfflineStatus, type OfflineStatus } from './useOfflineStatus.ts'
 import { WorkoutSettings } from './WorkoutSettings.tsx'
@@ -50,18 +53,20 @@ export function SettingsScreen() {
   const offlineStatus = useOfflineStatus()
   const theme = useTheme()
   const toast = useToast()
+  const [exportError, setExportError] = useState<string>()
+  const lastBackup = lastBackupSetting.useValue()
+  const now = useCurrentHour()
   const equipmentProfile = data.equipmentProfiles.find(
     (p) => p.id === data.settings.activeEquipmentProfileId,
   )!
 
   const exportData = async () => {
-    const now = nowIso()
-    const backup = await store.exportBackup(now)
-    const saved = await saveFile(
-      `home-gym-backup-${now.slice(0, 10)}.json`,
-      JSON.stringify(backup, null, 2),
-    )
-    if (saved) toast('Backup exported')
+    try {
+      if (await exportToFile(store)) toast('Backup exported')
+      setExportError(undefined)
+    } catch (reason) {
+      setExportError(reason instanceof Error ? reason.message : String(reason))
+    }
   }
 
   return (
@@ -124,6 +129,16 @@ export function SettingsScreen() {
             <Button onClick={() => void exportData()}>Export backup</Button>
             <ImportBackupButton store={store} label="Import backup" hasData />
           </div>
+          <p className="text-muted text-sm">
+            {lastBackup
+              ? `Last backup from this device: ${daysAgo(lastBackup, now).toLowerCase()}.`
+              : 'No backup from this device yet.'}
+          </p>
+          {exportError && (
+            <p role="alert" className="text-danger">
+              Couldn’t export: {exportError}
+            </p>
+          )}
         </div>
       </SettingsGroup>
 

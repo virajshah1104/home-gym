@@ -1,13 +1,13 @@
-import { useState } from 'react'
 import { foods } from '../../data/foods.ts'
 import { meals } from '../../data/meals.ts'
 import { currentWeightKg, dietFor, suggestedTargets } from '../../domain/nutrition.ts'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { useAppData } from '../app/appData.ts'
 
 /** Targets and diet for the meal planner, worked out from the profile. */
 export function useNutrition() {
   const { data } = useAppData()
-  const [year] = useState(() => new Date().getFullYear())
+  const year = useCurrentHour().getFullYear()
   const weightKg = currentWeightKg(data.profile, data.bodyWeights)
   const suggested =
     data.profile && weightKg ? suggestedTargets(data.profile, weightKg, year) : null

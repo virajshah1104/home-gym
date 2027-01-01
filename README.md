@@ -80,7 +80,8 @@ Offline support needs HTTPS. A `http://192.168.x.x` address from your computer s
 layout but will not work offline, so deploy first.
 
 1. Open the deployed URL in Safari.
-2. Share, then **Add to Home Screen**.
+2. Share, then **Add to Home Screen**. Do this **before** setting up: data in the Safari
+   tab doesn't carry over, and Safari can delete it after a week without a visit.
 3. While still online, open the app **from the Home Screen** and wait for Settings to
    show **Offline: Ready**. The installed app keeps its own storage, separate from
    Safari.
@@ -90,7 +91,8 @@ Data stays on each device. To move it between phone and desktop, use Settings >
 **Export backup** on one and **Import backup** on the other. **Merge** adds what is new
 and keeps the newer copy of anything edited (deletions don't carry over). **Replace
 everything** overwrites that device. Do this now and then even with one device, since
-browsers can clear site data.
+browsers can clear site data. Today reminds you after a few new workouts. If the app ever
+fails to display, its error screen still offers **Export my data**.
 
 ## Deploy to GitHub Pages
 

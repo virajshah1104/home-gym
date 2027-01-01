@@ -334,7 +334,7 @@ export async function openStore(name?: string): Promise<Store> {
 
     exportBackup: async (now) => ({
       format: 'home-gym-backup',
-      version: 4,
+      version: 5,
       exportedAt: now,
       data: await db.transaction('r', backupTables, readBackupData),
     }),

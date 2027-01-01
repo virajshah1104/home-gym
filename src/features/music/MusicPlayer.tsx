@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { embedUrl, parseYouTubeLink } from '../../domain/music.ts'
 import { useMediaQuery, useOnline } from '../../ui/environment.ts'
 import { Icon } from '../../ui/Icon.tsx'
@@ -17,8 +17,23 @@ export function MusicPlayer() {
   const wide = useMediaQuery(WIDE_SCREEN)
   const online = useOnline()
   const [open, setOpen] = useState(false)
+  // Room for the sidebar, the content and the player side by side
+  const roomy = useMediaQuery('(min-width: 60rem)')
+  const shown = Boolean(link && wide && online)
 
-  if (!link || !wide || !online) return null
+  // Screens shrink to make room, so the player never covers a control
+  useEffect(() => {
+    if (!shown) return
+    const style = document.documentElement.style
+    if (roomy) style.setProperty('--music-right', open ? '21rem' : '0px')
+    else style.setProperty('--music-bottom', open ? '17rem' : '4rem')
+    return () => {
+      style.removeProperty('--music-right')
+      style.removeProperty('--music-bottom')
+    }
+  }, [shown, roomy, open])
+
+  if (!link || !shown) return null
 
   return (
     <aside

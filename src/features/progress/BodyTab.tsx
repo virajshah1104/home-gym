@@ -5,6 +5,7 @@ import { formatWeight, toUnit } from '../../domain/units.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { LineChart } from '../../ui/Charts.tsx'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { Field } from '../../ui/Field.tsx'
 import { inputClass } from '../../ui/styles.ts'
 import { useToast } from '../../ui/toast.ts'
@@ -14,8 +15,9 @@ export function BodyTab() {
   const { store, data } = useAppData()
   const toast = useToast()
   const units = data.profile?.units ?? 'lb'
-  const [today] = useState(() => localDate(new Date()))
-  const [date, setDate] = useState(today)
+  const today = localDate(useCurrentHour())
+  const [picked, setPicked] = useState<string>()
+  const date = picked ?? today
   const [value, setValue] = useState('')
   const [error, setError] = useState<string>()
   const entries = data.bodyWeights
@@ -45,6 +47,7 @@ export function BodyTab() {
         updatedAt: now,
       })
       setValue('')
+      setPicked(undefined)
       setError(undefined)
       toast('Weight logged')
     } catch (reason) {
@@ -69,7 +72,7 @@ export function BodyTab() {
                 className={`${inputClass} w-full appearance-none`}
                 value={date}
                 max={today}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={(e) => setPicked(e.target.value)}
               />
             </Field>
             <Field label={`Weight (${units})`}>

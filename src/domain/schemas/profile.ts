@@ -84,6 +84,8 @@ export const userProfileSchema = z.strictObject({
     .strictObject({
       pattern: z.enum(keysOf(dietPatternLabels)),
       cuisine: z.enum(keysOf(cuisineLabels)),
+      /** Overrides what the pattern implies about eggs. */
+      eggs: z.boolean().optional(),
     })
     .optional(),
   shopping: shoppingSchema.optional(),

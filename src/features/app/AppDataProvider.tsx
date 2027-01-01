@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { openStore, type Store } from '../../storage/store.ts'
+import { RecoveryScreen } from '../recovery/RecoveryScreen.tsx'
 import { AppDataContext, type AppContextValue } from './appData.ts'
 
 let opening: Promise<Store> | undefined
@@ -31,13 +32,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div role="alert" className="p-6">
-        <h1 className="mb-2 text-xl font-bold">Couldn’t open your data</h1>
-        <p className="text-muted">
-          Private browsing can block storage. Close other tabs of this app and reload.
-        </p>
-        <p className="text-muted mt-2 text-sm">{error}</p>
-      </div>
+      <RecoveryScreen
+        title="Couldn’t open your data"
+        detail={`Private browsing can block storage. Close other tabs of this app and reload. (${error})`}
+      />
     )
   }
   if (!value) return <p className="text-muted p-6">Loading…</p>

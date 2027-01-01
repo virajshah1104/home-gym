@@ -27,7 +27,7 @@ export function SummaryView({ summary }: { summary: FinishedWorkout }) {
   ]
 
   return (
-    <div className="fixed inset-0 flex flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div className="fixed top-0 right-(--music-right) bottom-(--music-bottom) left-0 flex flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-xl flex-col gap-4 p-4 pt-10 text-center">
           <p className="text-accent text-sm font-bold tracking-wider uppercase">

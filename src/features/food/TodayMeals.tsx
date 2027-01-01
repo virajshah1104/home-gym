@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
 import { addDays, formatDate, localDate, weekStartOf } from '../../domain/dates.ts'
 import { sumMacros } from '../../domain/nutrition.ts'
 import { Card } from '../../ui/Card.tsx'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { buttonClass } from '../../ui/styles.ts'
 import { useAppData } from '../app/appData.ts'
 import { useNutrition } from './useNutrition.ts'
@@ -11,7 +11,7 @@ import { useNutrition } from './useNutrition.ts'
 export function TodayMeals() {
   const { data } = useAppData()
   const { targets, mealById } = useNutrition()
-  const [today] = useState(() => localDate(new Date()))
+  const today = localDate(useCurrentHour())
   const thisWeek = weekStartOf(today)
   const day = data.mealPlans
     .find((p) => p.id === thisWeek)

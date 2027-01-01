@@ -12,7 +12,7 @@ export function WorkoutScreen() {
   if (finished) return <SummaryView summary={finished} />
   if (!data.workout) {
     return (
-      <div className="fixed inset-0 flex flex-col">
+      <div className="fixed top-0 right-(--music-right) bottom-(--music-bottom) left-0 flex flex-col">
         <Screen title="Workout" back={{ to: '/', label: 'Today' }}>
           <Card title="No workout in progress">Start one from Today.</Card>
         </Screen>

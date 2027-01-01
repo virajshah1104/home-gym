@@ -21,15 +21,33 @@ type Choose<T> = (local: T, incoming: T) => T
 const newest = <T extends Stamped>(local: T, incoming: T): T =>
   incoming.updatedAt > local.updatedAt ? incoming : local
 
+const isEdited = (record: Stamped) => record.updatedAt !== record.createdAt
+
+/** A record without its timestamps, with keys in a fixed order, for comparing. */
+const content = (record: Stamped) =>
+  JSON.stringify(
+    { ...record, createdAt: undefined, updatedAt: undefined },
+    (_, value: unknown) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort())
+        : value,
+  )
+
 /**
- * For records every device creates by itself, such as the preset equipment: an edited
- * copy beats an untouched one, however recently the untouched one was created.
+ * For records every device creates by itself, such as the profile and preset
+ * equipment: an edited copy beats an untouched one. Between untouched copies, the
+ * device that has been used wins, so a fresh install doesn't replace real data.
  */
-const editedThenNewest = <T extends Stamped>(local: T, incoming: T): T => {
-  const edited = (record: T) => record.updatedAt !== record.createdAt
-  if (edited(local) !== edited(incoming)) return edited(local) ? local : incoming
-  return newest(local, incoming)
-}
+const editedThenUsed =
+  (usage: number) =>
+  <T extends Stamped>(local: T, incoming: T): T => {
+    if (isEdited(local) !== isEdited(incoming)) return isEdited(local) ? local : incoming
+    if (!isEdited(local)) {
+      if (content(local) === content(incoming)) return local
+      if (usage !== 0) return usage > 0 ? incoming : local
+    }
+    return newest(local, incoming)
+  }
 
 function mergeRecords<T extends Stamped>(
   local: T[],
@@ -77,10 +95,15 @@ function mergeWorkouts(local: BackupData, incoming: BackupData, report: MergeRep
   return { sessions: [...sessions.values()], sets }
 }
 
+const latest = (times: string[]) => times.reduce((a, b) => (b > a ? b : a), '')
+
 const lastTrained = (data: BackupData) =>
-  data.sessions
-    .filter((s) => s.status === 'completed')
-    .reduce((latest, s) => (s.startedAt > latest ? s.startedAt : latest), '')
+  latest(data.sessions.filter((s) => s.status === 'completed').map((s) => s.startedAt))
+
+const lastLogged = (data: BackupData) =>
+  latest([...data.bodyWeights, ...data.foodLogs].map((r) => r.updatedAt))
+
+const order = (a: string, b: string) => (a > b ? 1 : a < b ? -1 : 0)
 
 /**
  * Combines a backup with what is on this device. It adds and updates by ID and never
@@ -115,39 +138,31 @@ export function mergeData(
   const workouts = mergeWorkouts(local, incoming, report)
 
   // Whichever device trained last knows where the A/B/C rotation is
-  const mine = lastTrained(local)
-  const theirs = lastTrained(incoming)
+  const trained = order(lastTrained(incoming), lastTrained(local))
+  // Positive if the backup's device has been used more recently, negative if this one
+  const usage = trained || order(lastLogged(incoming), lastLogged(local))
+  const preferred = editedThenUsed(usage)
   const settings =
-    mine === theirs
-      ? editedThenNewest(local.settings, incoming.settings)
-      : theirs > mine
+    trained === 0
+      ? preferred(local.settings, incoming.settings)
+      : trained > 0
         ? incoming.settings
         : local.settings
 
   return {
     report,
     data: {
-      profile: one(local.profile, incoming.profile, editedThenNewest),
+      profile: one(local.profile, incoming.profile, preferred),
       settings,
       equipmentProfiles: mergeRecords(
         local.equipmentProfiles,
         incoming.equipmentProfiles,
-        editedThenNewest,
+        preferred,
         report,
       ),
-      equipment: mergeRecords(
-        local.equipment,
-        incoming.equipment,
-        editedThenNewest,
-        report,
-      ),
-      exercises: mergeRecords(
-        local.exercises,
-        incoming.exercises,
-        editedThenNewest,
-        report,
-      ),
-      plans: mergeRecords(local.plans, incoming.plans, editedThenNewest, report),
+      equipment: mergeRecords(local.equipment, incoming.equipment, preferred, report),
+      exercises: mergeRecords(local.exercises, incoming.exercises, preferred, report),
+      plans: mergeRecords(local.plans, incoming.plans, preferred, report),
       ...workouts,
       bodyWeights: mergeRecords(local.bodyWeights, incoming.bodyWeights, newest, report),
       mealPlans: mergeRecords(local.mealPlans, incoming.mealPlans, newest, report),

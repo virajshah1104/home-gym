@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { addDays, formatDate, localDate, weekStartOf } from '../../domain/dates.ts'
 import { Chips } from '../../ui/Chips.tsx'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { TipCard } from '../../ui/TipCard.tsx'
 import { useAppData } from '../app/appData.ts'
@@ -18,7 +18,7 @@ type Tab = (typeof tabs)[number]['value']
 
 export function FoodScreen() {
   const { data } = useAppData()
-  const [today] = useState(() => localDate(new Date()))
+  const today = localDate(useCurrentHour())
   // Kept in the address, so coming back from settings returns to the same place
   const [params, setParams] = useSearchParams()
   const thisWeek = weekStartOf(today)

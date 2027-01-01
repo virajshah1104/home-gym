@@ -6,6 +6,7 @@ import { daysAgo, weeklyStats } from '../../domain/stats.ts'
 import { Card } from '../../ui/Card.tsx'
 import { BarChart, LineChart } from '../../ui/Charts.tsx'
 import { Chips } from '../../ui/Chips.tsx'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { Field } from '../../ui/Field.tsx'
 import { Stat } from '../../ui/Stat.tsx'
 import { buttonClass, inputClass } from '../../ui/styles.ts'
@@ -13,7 +14,7 @@ import { useAppData } from '../app/appData.ts'
 
 export function OverviewTab() {
   const { data } = useAppData()
-  const [now] = useState(() => new Date())
+  const now = useCurrentHour()
   const { sessions, sets } = data.history
   const units = data.profile?.units ?? 'lb'
   const library = new Map(data.exercises.map((e) => [e.id, e]))

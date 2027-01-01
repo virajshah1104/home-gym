@@ -57,12 +57,13 @@ export interface Diet {
   dairy: boolean
 }
 
-/** Meals are vegetarian. The diet pattern decides about eggs and dairy. */
+/** Meals are vegetarian. The diet pattern, or the eggs setting, decides the rest. */
 export function dietFor(profile: Pick<UserProfile, 'diet'> | null): Diet {
-  const pattern = profile?.diet?.pattern
+  const { pattern, eggs } = profile?.diet ?? {}
+  const vegan = pattern === 'vegan'
   return {
-    eggs: pattern === 'eggetarian' || pattern === 'non_vegetarian',
-    dairy: pattern !== 'vegan',
+    eggs: !vegan && (eggs ?? (pattern === 'eggetarian' || pattern === 'non_vegetarian')),
+    dairy: !vegan,
   }
 }
 

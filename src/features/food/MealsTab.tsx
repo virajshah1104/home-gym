@@ -41,7 +41,9 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
   const { targets, diet, mealById, inputs } = useNutrition()
   const toast = useToast()
   const dates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const [date, setDate] = useState(dates.includes(today) ? today : weekStart)
+  // Until a day is picked, follow today
+  const [picked, setDate] = useState<string>()
+  const date = picked ?? (dates.includes(today) ? today : weekStart)
   const [swapping, setSwapping] = useState<PlannedMeal>()
   const [recipeSlot, setRecipeSlot] = useState<PlannedMeal['slot']>()
   const [error, setError] = useState<string>()
@@ -68,7 +70,11 @@ export function MealsTab({ weekStart, today }: { weekStart: string; today: strin
         <p className="mb-3">
           Calorie and protein targets come from your weight, height and goal.
         </p>
-        <Link to="/settings/profile" className={buttonClass.primary}>
+        <Link
+          to="/settings/profile"
+          state={{ from: '/food' }}
+          className={buttonClass.primary}
+        >
           Open profile
         </Link>
       </Card>

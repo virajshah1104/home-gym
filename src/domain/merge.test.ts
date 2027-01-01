@@ -65,6 +65,24 @@ describe('mergeData', () => {
     expect(data.equipment).toHaveLength(laptop.equipment.length)
   })
 
+  it('keeps the real profile when merged into a fresh install', () => {
+    const phone = {
+      ...device(),
+      sessions: [session('s', NOW)],
+      profile: { ...sampleData().profile!, displayName: 'Phone' },
+    }
+    const laptop = device()
+    laptop.profile = {
+      ...laptop.profile!,
+      displayName: 'Fresh laptop',
+      createdAt: LATEST,
+      updatedAt: LATEST,
+    }
+    expect(mergeData(laptop, phone).data.profile?.displayName).toBe('Phone')
+    // The other way round, the fresh copy doesn't replace it either
+    expect(mergeData(phone, laptop).data.profile?.displayName).toBe('Phone')
+  })
+
   it('takes a workout and its sets from whichever copy is newer', () => {
     const local = {
       ...device(),

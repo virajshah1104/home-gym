@@ -41,7 +41,7 @@ export const backupDataSchema = z.strictObject({
 
 export const backupSchema = z.strictObject({
   format: z.literal('home-gym-backup'),
-  version: z.literal([1, 2, 3, 4]),
+  version: z.literal([1, 2, 3, 4, 5]),
   exportedAt: z.iso.datetime(),
   data: backupDataSchema,
 })

@@ -9,6 +9,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Checkbox } from '../../ui/Field.tsx'
 import { Chips } from '../../ui/Chips.tsx'
+import { InstallHint } from '../../ui/InstallHint.tsx'
 import { UpdatePrompt } from '../../ui/UpdatePrompt.tsx'
 import { useAppData } from '../app/appData.ts'
 import { gymName } from '../equipment/useGyms.ts'
@@ -113,10 +114,13 @@ export function OnboardingScreen() {
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
           {step === 0 && (
-            <p className="text-muted">
-              Set up your profile. It stays on this device, and you can change everything
-              later in Settings.
-            </p>
+            <>
+              <InstallHint setup />
+              <p className="text-muted">
+                Set up your profile. It stays on this device, and you can change
+                everything later in Settings.
+              </p>
+            </>
           )}
           {Fields ? (
             <Fields

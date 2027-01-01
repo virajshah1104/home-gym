@@ -34,6 +34,9 @@
   :root {
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    /* Space the music player takes from the screens, set while it is shown */
+    --music-right: 0px;
+    --music-bottom: 0px;
   }
 
   /* Deeper greens and charcoal so text stays crisp on light backgrounds */

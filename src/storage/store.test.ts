@@ -165,6 +165,18 @@ it('advances the rotation when a workout is finished, not when discarded', async
   })
 })
 
+it('records a stepper tap made just before LOG SET, before the screen redraws', async () => {
+  const store = await freshStore()
+  await store.startWorkout(workout('fast'))
+  // Not awaited: the screen still shows 10 reps and 20 lb when LOG SET is tapped
+  const tapped = store.updateWorkout('fast', (s) =>
+    updateDraft(s, 'a-squat', { reps: 11, weight: { value: 30, unit: 'lb' } }, NOW),
+  )
+  const logged = store.logSet('fast', squatSet('set-1'))
+  await Promise.all([tapped, logged])
+  expect(await store.sets.get('set-1')).toMatchObject({ reps: 11, weight: 30 })
+})
+
 it('upgrades a Phase 2 database and keeps workouts', async () => {
   const old = new Dexie('upgrade-v2')
   old.version(1).stores({

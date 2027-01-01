@@ -1,5 +1,5 @@
-import { useState } from 'react'
 import { daysAgo, weeklyStats } from '../../domain/stats.ts'
+import { useCurrentHour } from '../../ui/environment.ts'
 import { Icon } from '../../ui/Icon.tsx'
 import { Pill } from '../../ui/Pill.tsx'
 import { useAppData } from '../app/appData.ts'
@@ -15,7 +15,7 @@ function greeting(hour: number) {
 /** The date, a greeting, the active gym and how the week is going. */
 export function TodayHero() {
   const { data } = useAppData()
-  const [now] = useState(() => new Date())
+  const now = useCurrentHour()
   const { history, profile } = data
   const last = history.sessions[0]
   const { thisWeek } = weeklyStats(history.sessions, now)

@@ -80,6 +80,13 @@ describe('meal plan', () => {
     }
   })
 
+  it('lets the eggs setting override the diet without replacing it', () => {
+    const diet = { pattern: 'non_vegetarian' as const, cuisine: 'any' as const }
+    expect(dietFor({ diet }).eggs).toBe(true)
+    expect(dietFor({ diet: { ...diet, eggs: false } }).eggs).toBe(false)
+    expect(dietFor({ diet: { ...diet, pattern: 'vegan', eggs: true } }).eggs).toBe(false)
+  })
+
   it('stays close to the targets across seven varied days', () => {
     for (let seed = 0; seed < 20; seed++) {
       const week = plan(vegetarian, seed)

@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Card } from '../../ui/Card.tsx'
 import { Chips } from '../../ui/Chips.tsx'
 import { Icon } from '../../ui/Icon.tsx'
+import { InstallHint } from '../../ui/InstallHint.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { buttonClass } from '../../ui/styles.ts'
 import { useToast } from '../../ui/toast.ts'
@@ -16,6 +17,7 @@ import { DaySummary } from '../plan/DaySummary.tsx'
 import { SlotList } from '../plan/SlotList.tsx'
 import { usePlan } from '../plan/usePlan.ts'
 import { TodayMeals } from '../food/TodayMeals.tsx'
+import { BackupReminder } from './BackupReminder.tsx'
 import { TodayHero } from './TodayHero.tsx'
 
 const message = (reason: unknown) =>
@@ -57,6 +59,7 @@ export function TodayScreen() {
   return (
     <Screen title="Today">
       <TodayHero />
+      <InstallHint />
       {needsReview && (
         <Card title="Your equipment changed">
           <p className="mb-3">Review the suggested changes before your next workout.</p>
@@ -111,6 +114,7 @@ export function TodayScreen() {
           </Link>
         </Card>
       )}
+      <BackupReminder />
       <TodayMeals />
     </Screen>
   )

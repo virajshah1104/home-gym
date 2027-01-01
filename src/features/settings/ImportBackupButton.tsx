@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { buttonClass } from '../../ui/styles.ts'
 import { useToast } from '../../ui/toast.ts'
+import { lastBackupSetting } from './backupSettings.ts'
 
 const message = (reason: unknown) =>
   reason instanceof Error ? reason.message : String(reason)
@@ -51,8 +52,12 @@ export function ImportBackupButton({
         toast('Backup merged')
       } else {
         await store.restore(backup.data)
+        // The file just restored is a backup of what is now here
+        lastBackupSetting.write(backup.exportedAt)
         toast('Backup restored')
       }
+      // Ask the browser to keep the data, as setup does
+      void navigator.storage?.persist?.()
     } catch (reason) {
       setStatus(message(reason))
     } finally {

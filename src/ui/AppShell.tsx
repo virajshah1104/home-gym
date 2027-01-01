@@ -5,7 +5,7 @@ import { UpdatePrompt } from './UpdatePrompt.tsx'
 
 export function AppShell() {
   return (
-    <div className="wide:flex-row fixed inset-0 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div className="wide:flex-row fixed top-0 right-(--music-right) bottom-(--music-bottom) left-0 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Outlet />
         <UpdatePrompt />

@@ -143,7 +143,12 @@ export function profileFromForm(
       sessionMinutes: form.sessionMinutes,
       flexible: form.flexible,
     },
-    diet: { pattern: form.dietPattern, cuisine: form.cuisine },
+    diet: {
+      pattern: form.dietPattern,
+      cuisine: form.cuisine,
+      // The eggs toggle lasts until a different diet is picked
+      eggs: existing?.diet?.pattern === form.dietPattern ? existing.diet.eggs : undefined,
+    },
     // Edited on its own screen
     shopping: existing?.shopping,
   })

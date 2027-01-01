@@ -12,6 +12,7 @@ import {
   logSet,
   nextEntry,
   removeSet,
+  startHold,
   startSession,
   summarize,
   swapExercise,
@@ -96,6 +97,16 @@ describe('session transitions', () => {
 
     const { renumbered } = removeSet(session, sets, sets[0].id, NOW)
     expect(renumbered).toMatchObject([{ id: sets[1].id, setNumber: 1 }])
+  })
+
+  it('records the time actually held, even just after the timer starts', () => {
+    const held = startHold(start(), 'a-core', 30, '2026-03-01T12:00:00.000Z')
+    const shown = { reps: null, durationSeconds: 30 }
+    const at = (now: string) =>
+      logSet(held, [], entry('a-core', 1, { ...shown, now })).set.durationSeconds
+    // 5 s to get ready, then 12 s held
+    expect(at('2026-03-01T12:00:17.000Z')).toBe(12)
+    expect(at('2026-03-01T12:01:00.000Z')).toBe(30)
   })
 
   it('offers only same-movement swaps the equipment allows', () => {

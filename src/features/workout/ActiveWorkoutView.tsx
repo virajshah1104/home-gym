@@ -120,14 +120,6 @@ export function ActiveWorkoutView({
     lastLogged.current = timeStamp
     if (chime) unlockAudio()
     const at = nowIso()
-    let seconds = entry.seconds
-    if (session.hold?.slotId === item.slotId) {
-      const state = timerState(session.hold, Date.parse(at))
-      // A finished timer counts in full; stopping early counts the time held
-      if (state.waitingSeconds === 0) {
-        seconds = state.done ? state.totalSeconds : Math.max(1, state.elapsedSeconds)
-      }
-    }
     void run(async () => {
       await store.logSet(session.id, {
         id: newId(),
@@ -135,7 +127,7 @@ export function ActiveWorkoutView({
         weight: entry.weight,
         unit: units,
         reps: timed ? null : entry.reps,
-        durationSeconds: timed ? seconds : null,
+        durationSeconds: timed ? entry.seconds : null,
         notes: draft?.notes,
         now: at,
       })
@@ -215,7 +207,7 @@ export function ActiveWorkoutView({
       : undefined
 
   return (
-    <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_minmax(0,1fr)] fixed inset-0 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <div className="sideways:grid sideways:grid-cols-2 sideways:grid-rows-[auto_minmax(0,1fr)] fixed top-0 right-(--music-right) bottom-(--music-bottom) left-0 flex flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <header className="border-line sideways:col-span-2 shrink-0 border-b pt-[env(safe-area-inset-top)] select-none">
         <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-2 px-4">
           <Link to="/" className="text-accent inline-flex min-h-12 w-24 items-center">

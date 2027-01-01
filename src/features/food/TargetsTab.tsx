@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { nowIso } from '../../domain/ids.ts'
+import { dietFor } from '../../domain/nutrition.ts'
 import { targetsSchema, type Macros } from '../../domain/schemas/nutrition.ts'
 import { dietPatternLabels, goalLabels } from '../../domain/schemas/profile.ts'
 import { formatWeight } from '../../domain/units.ts'
@@ -47,10 +48,7 @@ export function TargetsTab() {
     if (!profile) return
     await store.profile.save({
       ...profile,
-      diet: {
-        pattern: eggs ? 'eggetarian' : 'vegetarian',
-        cuisine: profile.diet?.cuisine ?? 'indian',
-      },
+      diet: { pattern: 'no_preference', cuisine: 'indian', ...profile.diet, eggs },
       updatedAt: nowIso(),
     })
     toast(eggs ? 'Eggs included' : 'Eggs left out')
@@ -70,7 +68,7 @@ export function TargetsTab() {
         ) : (
           <Checkbox
             label="Include eggs"
-            checked={pattern === 'eggetarian' || pattern === 'non_vegetarian'}
+            checked={dietFor(profile).eggs}
             onChange={(eggs) => void setEggs(eggs)}
           />
         )}
